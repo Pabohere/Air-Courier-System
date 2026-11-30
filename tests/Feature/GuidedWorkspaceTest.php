@@ -84,7 +84,7 @@ class GuidedWorkspaceTest extends TestCase
     public function test_staff_home_exposes_real_task_links_without_loading_financial_summary(): void
     {
         $this->actingAs($this->staff())->get(route('dashboard'))->assertOk()->assertViewHas('report', null)
-            ->assertSee('What would you like to do?')->assertSee('Receive a Parcel')->assertSee('Send Parcels')
+            ->assertSee('Daily work')->assertSee('New shipment')->assertSee('Send Parcels')
             ->assertSee('Give Parcel to Customer')->assertSee('Receive Money')->assertDontSee('Today’s money');
         $this->get(route('settings.index'))->assertForbidden();
     }

@@ -87,7 +87,7 @@ try {
     try {
         await tabletPage.goto('/');
         await tabletPage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-        for (const [width, height, columns] of [[1366, 1024, 4], [1024, 1366, 4], [820, 1180, 2]]) {
+        for (const [width, height, columns] of [[1366, 1024, 3], [1024, 1366, 3], [820, 1180, 3]]) {
             await tabletPage.setViewportSize({ width, height });
             await tabletPage.evaluate(() => document.fonts.ready);
             assert.equal(await tabletPage.locator('.sidebar').isVisible(), false);
@@ -95,9 +95,9 @@ try {
                 const bounds = (selector) => document.querySelector(selector).getBoundingClientRect();
                 const { height: barHeight, top: barTop } = bounds('.mobile-nav');
                 const header = bounds('.workspace > header');
-                const heading = bounds('.daily-heading');
+                const heading = bounds('.dashboard-heading');
                 const picker = bounds('.home-branch-picker');
-                const cards = [...document.querySelectorAll('.daily-task')];
+                const cards = [...document.querySelectorAll('.dashboard-queues .metric')];
                 const labels = [...document.querySelectorAll('.mobile-nav .workspace-link-label')];
                 return {
                     barHeight,
@@ -110,8 +110,10 @@ try {
                     balanced: Math.abs(heading.left - (innerWidth - heading.right)) < 2,
                     columns: cards.filter((card) => card.offsetTop === cards[0].offsetTop).length,
                     cardsFit: cards.every((card) => {
-                        const text = card.querySelector('.daily-task-copy').getBoundingClientRect();
-                        return text.bottom <= card.getBoundingClientRect().bottom - 8;
+                        const label = card.querySelector('.metric-label').getBoundingClientRect();
+                        const count = card.querySelector('.metric-value').getBoundingClientRect();
+                        const bounds = card.getBoundingClientRect();
+                        return label.bottom <= bounds.bottom && count.right <= bounds.right && label.right <= count.left;
                     }),
                     scrollWidth: document.documentElement.scrollWidth,
                 };
@@ -120,7 +122,7 @@ try {
             assert.deepEqual(layout.labelLines, [1, 1, 1, 1, 1], `Single-line tab labels at ${width}px`);
             assert.ok(layout.headingVisible && layout.balanced, `Home heading and branch switcher fit at ${width}px`);
             assert.equal(layout.columns, columns);
-            assert.ok(layout.cardsFit, `Task copy fits at ${width}px`);
+            assert.ok(layout.cardsFit, `Queue labels and counts fit at ${width}px`);
             assert.ok(layout.scrollWidth <= width, `No horizontal page overflow at ${width}px`);
         }
         await tabletPage.setViewportSize({ width: 1366, height: 1024 });
