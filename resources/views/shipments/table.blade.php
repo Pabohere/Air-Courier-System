@@ -1,4 +1,4 @@
-<div class="table-wrap">
+<div class="table-wrap" @if($compact ?? false) role="region" aria-labelledby="recent-shipments-title" tabindex="0" @endif>
 <table>
 <thead>
 <tr>
@@ -19,8 +19,7 @@
 <th class="right">
 {{ __('Charge / balance') }}
 </th>
-<th>
-</th>
+<th><span class="sr-only">{{ __('View') }}</span></th>
 </tr>
 </thead>
 <tbody>
@@ -31,7 +30,7 @@
 @if($compact ?? false)<small><x-branch-route :record="$shipment" /></small>@endif
 </td>
 <td>
-<strong>{{ $shipment->sender['name'] }}</strong><small>{{ $shipment->recipient_name }} {{ __('· recipient') }}</small>
+<strong>{{ $shipment->sender['name'] ?? '' }}</strong><small>{{ $shipment->recipient_name }} {{ __('· recipient') }}</small>
 </td>
 @unless($compact ?? false)
 <td>
@@ -45,7 +44,7 @@
 <strong>{{ $shipment->price }} {{ $shipment->currency }}</strong><small>{{ \App\Services\Money::decimal($shipment->balanceCents()) }} {{ __('outstanding') }}</small>
 </td>
 <td>
-<a href="{{ route('shipments.show', ['shipment' => $shipment->id, 'task' => request('task')]) }}" aria-label="{{ __('View') }} {{ $shipment->tracking_number }}">{{ __('View') }} →</a>
+<a href="{{ route('shipments.show', ['shipment' => $shipment->id, 'task' => request('task')]) }}" aria-label="{{ __('View') }} {{ $shipment->tracking_number }}">@if($compact ?? false)<span aria-hidden="true">↗</span>@else{{ __('View') }} →@endif</a>
 </td>
 </tr>
 @empty

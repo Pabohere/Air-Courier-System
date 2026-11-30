@@ -43,26 +43,13 @@
 <div class="dashboard-grid">
     <section class="card dashboard-recent">
         <div class="card-head">
-            <h2>{{ __('Recent shipments') }}</h2>
-            <a href="{{ route('shipments.index') }}">{{ __('All parcel records') }}</a>
+            <div>
+                <h2 id="recent-shipments-title">{{ __('Recent shipments') }}</h2>
+                <p class="help">{{ __('Every parcel, with a complete operational and payment history.') }}</p>
+            </div>
+            <a class="button secondary small" href="{{ route('shipments.index') }}">{{ __('All parcel records') }} <span aria-hidden="true">↗</span></a>
         </div>
-        @if($recent->isEmpty())
-            <p class="card-body subtle">{{ __('No shipments yet. Create a booking to get started.') }}</p>
-        @else
-            <ul class="dashboard-parcels">
-                @foreach($recent as $shipment)
-                    <li>
-                        <a href="{{ route('shipments.show', $shipment) }}">
-                            <span class="dashboard-parcel-name">
-                                <strong class="mono">{{ $shipment->tracking_number }}</strong>
-                                <span>{{ $shipment->sender['name'] ?? '' }}</span>
-                            </span>
-                            <x-parcel-stage :shipment="$shipment" />
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
+        @include('shipments.table', ['shipments' => $recent, 'compact' => true])
     </section>
 
     @if($report !== null)

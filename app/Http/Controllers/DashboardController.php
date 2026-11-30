@@ -45,7 +45,7 @@ class DashboardController extends Controller
             'branchId' => $branchId,
             'currency' => $currency,
             'report' => $user->isAdmin() ? $reports->summary($today, $today, $branchId, $currency) : null,
-            'recent' => (clone $parcels)->visibleTo($user)->with(['originBranch', 'destinationBranch'])->latest('id')->limit(5)->get(),
+            'recent' => (clone $parcels)->visibleTo($user)->with(['originBranch', 'destinationBranch', 'payments'])->latest('id')->limit(5)->get(),
             'warehouse' => (clone $parcels)->where('current_branch_id', $branchId)->where('in_storage', true)->count(),
             'toSend' => (clone $parcels)->where('origin_branch_id', $branchId)->where('current_branch_id', $branchId)->where('in_storage', true)->whereNotIn('status', ['Collected', 'Cancelled'])->count(),
             'toCollect' => (clone $parcels)->where('destination_branch_id', $branchId)->where('current_branch_id', $branchId)->where('in_storage', true)->whereIn('status', ['Arrived at Branch', 'Ready for Collection', 'Exception'])->count(),

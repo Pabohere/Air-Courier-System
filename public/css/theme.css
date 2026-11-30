@@ -769,14 +769,19 @@ html[data-navigation-pending]::after { content: ""; position: fixed; z-index: 99
     .queue-stored .queue-icon { background: var(--royal-soft); color: var(--royal-ink); }
     .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .dashboard-grid .card { margin: 0; }
-    .dashboard-parcels { list-style: none; padding: 0; margin: 0; }
-    .dashboard-parcels li + li { border-top: 1px solid var(--line); }
-    .dashboard-parcels a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: center; gap: 12px; padding: 12px 20px; }
-    .dashboard-parcels a:hover { background: var(--tint); }
-    .dashboard-parcel-name { display: grid; gap: 2px; overflow-wrap: anywhere; }
-    .dashboard-parcel-name > span { color: var(--muted); font-size: 12px; }
-    .dashboard-parcels .badge { justify-self: end; max-width: 135px; white-space: normal; overflow-wrap: anywhere; }
-    .dashboard-recent > p { margin: 0; }
+    .dashboard-recent .card-head { align-items: center; gap: 12px; }
+    .dashboard-recent .card-head .help { margin: 4px 0 0; }
+    .dashboard-recent .table-wrap { overflow-x: auto; }
+    .dashboard-recent table { width: 100%; min-width: 700px; table-layout: fixed; }
+    .dashboard-recent th:nth-child(1) { width: 29%; }
+    .dashboard-recent th:nth-child(2) { width: 25%; }
+    .dashboard-recent th:nth-child(3) { width: 22%; }
+    .dashboard-recent th:nth-child(4) { width: 20%; }
+    .dashboard-recent th:last-child { width: 4%; }
+    .dashboard-recent :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+    .dashboard-recent td { padding-block: 20px; vertical-align: middle; }
+    .dashboard-recent td:last-child { padding-inline: 0; text-align: center; }
+    .dashboard-recent .badge { max-width: 100%; white-space: normal; }
     .money-summary { display: grid; gap: 12px; margin: 0; }
     .money-summary > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
     .money-summary dt { color: var(--muted); }
@@ -799,8 +804,7 @@ html[data-navigation-pending]::after { content: ""; position: fixed; z-index: 99
     .dashboard-queues { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 18px; }
     .dashboard-queues .metric { padding: 10px 14px; }
     .dashboard-grid { gap: 16px; }
-    .dashboard-parcels a { padding-inline: 16px; }
-    .dashboard-parcels .badge { max-width: 110px; }
+    .dashboard-recent .table-wrap { padding-inline: 12px; }
 }
 
 /* Task-first workspace: readable controls and one guided operation at a time. */
