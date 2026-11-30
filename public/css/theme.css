@@ -767,8 +767,7 @@ html[data-navigation-pending]::after { content: ""; position: fixed; z-index: 99
     .queue-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0; background: var(--blue-soft); color: var(--blue-ink); font-size: 20px; }
     .queue-incoming .queue-icon { background: var(--amber-soft); color: var(--amber-ink); }
     .queue-stored .queue-icon { background: var(--royal-soft); color: var(--royal-ink); }
-    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
-    .dashboard-grid-single { grid-template-columns: minmax(0, 1fr); }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .dashboard-grid .card { margin: 0; }
     .dashboard-parcels { list-style: none; padding: 0; margin: 0; }
     .dashboard-parcels li + li { border-top: 1px solid var(--line); }
@@ -792,9 +791,6 @@ html[data-navigation-pending]::after { content: ""; position: fixed; z-index: 99
     header .breadcrumbs { display: none; }
     header .workspace-search { grid-row: 1; grid-column: 1; max-width: 420px; }
     header .user { grid-row: 1; grid-column: 2; }
-}
-@media screen and (max-width: 1050px) {
-    .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media screen and (max-width: 780px) {
     .dashboard-heading { align-items: stretch; gap: 10px; margin-bottom: 20px; }

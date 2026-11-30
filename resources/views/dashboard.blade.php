@@ -40,7 +40,7 @@
     </details>
 </section>
 
-<div @class(['dashboard-grid', 'dashboard-grid-single' => $report === null])>
+<div class="dashboard-grid">
     <section class="card dashboard-recent">
         <div class="card-head">
             <h2>{{ __('Recent shipments') }}</h2>
