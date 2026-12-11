@@ -1,30 +1,27 @@
 @extends('layouts.app') @section('title',__('Send Parcels')) @section('content')
 <div class="page-heading">
-<div>
-<div class="eyebrow">
-{{ __('THE NEXT LEG OF THE JOURNEY') }}
+    <div>
+        <h1>{{ __('Send Parcels') }}</h1>
+        <p class="subtle">{{ __('Origin branch') }} · <strong>{{ __($originBranch->name) }}</strong></p>
+    </div>
 </div>
-<h1>
-{{ __('Send Parcels') }}
-</h1>
-<p class="subtle">{{ __('First save a flight plan. Then record the physical handover to the carrier.') }}</p>
-</div>
-<div class="actions"><a class="button secondary" href="{{ route('dispatches.records') }}">{{ __('Flight records') }} →</a><a class="button secondary" href="{{ route('inventory.index', ['branch_id' => $originBranch->id]) }}">{{ __('Parcel storage') }} →</a></div>
-</div>
-<form class="filters" method="get" action="{{ route('dispatches.index') }}">
-<label>{{ __('Origin branch') }}<select name="origin_branch_id">@foreach($branches as $origin) @if($operationBranchId === $origin->id)<option value="{{ $origin->id }}" @selected($originBranch->id === $origin->id)>{{ $origin->code }}</option>@endif @endforeach</select></label>
-<button class="button secondary">{{ __('View branch') }}</button>
-</form>
-<details class="workflow-details"><summary>{{ __('Saved drafts and flight plans') }}</summary>
-@include('entry-drafts', ['draftKind' => 'trip'])
-@include('dispatches.weekly')
-</details>
-<div class="card">
+
+<nav class="dispatch-steps" aria-label="{{ __('Send Parcels') }}">
+    <a class="dispatch-step" href="#flight-plan">
+        <strong>1. {{ __('Save the flight plan') }}</strong>
+        <span>{{ __('Choose the carrier, flight and parcels. The parcels stay at the branch.') }}</span>
+    </a>
+    <a class="dispatch-step dispatch-step--handover" href="#handover-queue">
+        <strong>2. {{ __('Confirm after giving the parcels to the carrier') }}</strong>
+        <span>{{ __('Open a saved plan after the carrier has taken the parcels.') }}</span>
+        <span class="dispatch-step-count">{{ __('Plans awaiting handover: :count', ['count' => $pendingHandovers->total()]) }}</span>
+    </a>
+</nav>
+
+<section class="card" id="flight-plan" aria-labelledby="flight-plan-title">
 <div class="card-head">
-<h2>
-{{ __('Create a flight plan') }}
-</h2>
-<span class="badge">{{ $ready->count() }} {{ __('parcels available') }}</span>
+    <h2 id="flight-plan-title">1. {{ __('Save the flight plan') }}</h2>
+    <span class="badge">{{ $ready->count() }} {{ __('parcels available') }}</span>
 </div>
 <div class="card-body">
 <form class="guided-form" data-guided-form data-carrier-label="{{ __('Person carrying this parcel') }}" data-server-errors="{{ json_encode($errors->keys()) }}" data-step-label="{{ __('Step :current of :total') }}" data-selection-required="{{ __('Choose at least one parcel to send.') }}" method="post" action="{{ route('dispatches.store') }}">
@@ -32,9 +29,8 @@
 @csrf<input type="hidden" name="draft_revision" value="{{ old('draft_revision', $draft?->revision ?? 0) }}">
 <input type="hidden" name="draft_id" value="{{ old('draft_id', $draft?->key ?? \Illuminate\Support\Str::uuid()) }}">
 <input type="hidden" name="origin_branch_id" value="{{ $originBranch->id }}">
-<p>{{ __('Origin branch') }}: <strong>{{ $originBranch->code }}</strong> · {{ $originBranch->timezone }}</p>
 <div>
-<section data-step data-step-title="{{ __('Flight details') }}"><h2 tabindex="-1">1. {{ __('Flight details') }}</h2><p>{{ __('Enter who will carry the parcels and when the flight leaves.') }}</p><div class="field-grid">
+<section data-step data-step-title="{{ __('Flight details') }}"><h2 tabindex="-1">{{ __('Flight details') }}</h2><p>{{ __('Enter who will carry the parcels and when the flight leaves.') }}</p><div class="field-grid">
 <label class="full">{{ __('Saved carrier') }}<select name="carrier_id" id="saved-carrier"><option value="">{{ __('Enter a name below') }}</option>@foreach($carriers as $carrier)<option value="{{ $carrier->id }}" data-carrier-name="{{ $carrier->name }}" @selected(old('carrier_id') == $carrier->id)>{{ $carrier->name }} · {{ $carrier->phone }}</option>@endforeach</select><a href="{{ route('carriers.index') }}">{{ __('Manage carriers') }}</a></label>
 <label class="full">{{ __('Carrier name (person carrying the parcels)') }}<input name="carrier_name" data-review-label="{{ __('Carrier name (person carrying the parcels)') }}" value="{{ old('carrier_name') }}" maxlength="150" required><span class="help">{{ __('Enter the person’s name separately from the airline or courier company.') }}</span></label>
 <label class="full">{{ __('Second carrier (optional)') }}<select name="second_carrier_id" data-review-label="{{ __('Second carrier') }}"><option value="">{{ __('No second carrier') }}</option>@foreach($carriers as $carrier)<option value="{{ $carrier->id }}" @selected(old('second_carrier_id') == $carrier->id)>{{ $carrier->name }} · {{ $carrier->phone }}</option>@endforeach</select></label>
@@ -43,7 +39,7 @@
 <x-flight-input-status :timezone="$originBranch->timezone" />
 <details class="full"><summary>{{ __('Optional details') }}</summary><label>{{ __('Airline / courier partner') }}<input name="partner" value="{{ old('partner') }}" maxlength="150"></label><label>{{ __('Notes') }}<textarea name="notes" maxlength="2000">{{ old('notes') }}</textarea></label></details>
 </div></section>
-<section data-step data-step-title="{{ __('Choose Parcels') }}"><h2 tabindex="-1">2. {{ __('Choose Parcels') }}</h2>
+<section data-step data-step-title="{{ __('Choose Parcels') }}"><h2 tabindex="-1">{{ __('Choose Parcels') }}</h2>
 <p class="help">{{ __('Choose the parcels for this flight. Check the customer names, items and weight.') }}</p>
 <p class="selection-count" data-selection-count data-count-label="{{ __('Selected parcels: :count') }}" aria-live="polite"></p>
 <div class="parcel-selection">
@@ -61,17 +57,44 @@
 </div>
 </section>
 </div>
-<section data-step data-step-title="{{ __('Review Flight Plan') }}"><h2 tabindex="-1">3. {{ __('Review Flight Plan') }}</h2><p>{{ __('Check the carrier, flight time and every selected parcel. Saving this plan keeps the parcels in storage.') }}</p><dl class="summary-list" data-workflow-review></dl>
+<section data-step data-step-title="{{ __('Review Flight Plan') }}"><h2 tabindex="-1">{{ __('Review Flight Plan') }}</h2><p>{{ __('Check the carrier, flight time and every selected parcel. Saving this plan keeps the parcels in storage.') }}</p><dl class="summary-list" data-workflow-review></dl>
 <x-flight-input-status :timezone="$originBranch->timezone" />
 <div class="selected-parcel-review" data-selected-parcel-review></div>
 <div class="form-actions" data-workflow-submit>
-<button class="button" name="quick_action" value="draft" @disabled($ready->isEmpty())>✓ {{ __('Save flight plan') }}</button>
+<button class="button" name="quick_action" value="draft" @disabled($ready->isEmpty())>{{ __('Save plan only') }}</button>
 </div></section><div class="guided-actions" data-workflow-controls hidden><button class="button secondary" type="button" data-step-back>← {{ __('Back') }}</button><button class="button" type="button" data-step-next>{{ __('Continue') }} →</button></div><div class="draft-actions"><button type="submit" class="button secondary" formaction="{{ route('entry-drafts.store', ['kind' => 'trip']) }}" formnovalidate>{{ __('Save incomplete draft') }}</button>
-<p class="help">{{ __('A saved flight plan is not a carrier handover. Parcels remain in origin storage until handover is recorded.') }}</p>
 </div>
 </form>
 </div>
+</section>
+
+<section class="card dispatch-handover-queue" id="handover-queue" aria-labelledby="handover-queue-title">
+    <div class="card-head"><h2 id="handover-queue-title">2. {{ __('Confirm after giving the parcels to the carrier') }}</h2></div>
+    <div class="card-body">
+        @forelse($pendingHandovers as $trip)
+            <div class="dispatch-pending-plan">
+                <div>
+                    <strong>{{ $trip->flight ?: $trip->reference }}</strong>
+                    <span>{{ $trip->carrier_name ?: __('Carrier not recorded') }}@if($trip->second_carrier_name) · {{ $trip->second_carrier_name }}@endif</span>
+                    <span>{{ $trip->dispatch_date->locale(app()->getLocale())->translatedFormat('d M Y') }} · {{ $trip->shipments_count }} {{ __('parcels') }}</span>
+                </div>
+                <a class="button secondary" href="{{ route('dispatches.show', $trip) }}#handover-step" aria-label="{{ __('Review saved plan for :flight', ['flight' => $trip->flight ?: $trip->reference]) }}">{{ __('Review saved plan') }}</a>
+            </div>
+        @empty
+            <p>{{ __('No saved plans are waiting for handover at this branch.') }}</p>
+        @endforelse
+        <x-pagination :paginator="$pendingHandovers" />
+    </div>
+</section>
+
+<div class="dispatch-secondary-links">
+    <a class="button secondary" href="{{ route('dispatches.records') }}">{{ __('Flight records') }}</a>
+    <a class="button secondary" href="{{ route('inventory.index', ['branch_id' => $originBranch->id]) }}">{{ __('Parcel storage') }}</a>
 </div>
+<details class="workflow-details"><summary>{{ __('Saved drafts and flight plans') }}</summary>
+@include('entry-drafts', ['draftKind' => 'trip'])
+@include('dispatches.weekly')
+</details>
 <details class="workflow-details"><summary>{{ __('Dispatch records') }}</summary>
 <div class="card">
 <div class="card-head">

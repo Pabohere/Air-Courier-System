@@ -44,6 +44,10 @@ try {
     } });
     assert.equal(photo.status(), 200);
     await page.goto('/dispatches');
+    assert.deepEqual(await page.locator('.dispatch-steps a strong').allTextContents(), [
+        '1. Save the flight plan',
+        '2. Confirm after giving the parcels to the carrier',
+    ]);
     await page.locator('[name=carrier_name]').fill('Flight QA carrier');
     await page.locator('[name=flight]').fill('QA-FUTURE-123');
     const futureDate = await page.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Yangon' }).format(new Date(Date.now() + 2 * 86400000)));
@@ -61,6 +65,7 @@ try {
     await page.locator('[data-step]:visible').screenshot({ path: join(tmpdir(), 'courier-flight-selection-en.png') });
     await page.locator('[data-step-next]').click();
     assert.equal(await page.locator('[data-selected-parcel-review] [data-parcel-preview]').count(), 2);
+    assert.equal(await page.locator('[name=quick_action][value=draft]').innerText(), 'Save plan only');
     await page.locator('[name=quick_action][value=draft]').click();
     await page.waitForURL(/\/dispatches\/\d+$/);
     const flightURL = page.url();
@@ -81,8 +86,31 @@ try {
     assert.match(await page.locator('.notice.success').first().textContent(),/Flight time saved/);
     assert.match(await page.locator('[data-flight-record]').textContent(),/17:45/);
     assert.match(await page.locator('.trip-workflow').textContent(),/Parcels are still in origin storage/);
-    await page.locator('form[action$="/handover"] button').click();
-    await page.locator('dialog.review-dialog[open] button:not(.secondary)').click();await page.waitForLoadState('networkidle');
+    await page.goto('/dispatches#handover-queue');
+    await page.locator(`#handover-queue a[href="${flightURL}#handover-step"]`).click();
+    await page.waitForURL(`${flightURL}#handover-step`);
+
+    await page.locator('header .language-switch button[value=my]').click();
+    await page.locator('html[lang=my]').waitFor({ state: 'attached' });
+    await page.setViewportSize({ width: 390, height: 900 });
+    assert.match(await page.locator('#handover-step').innerText(), /သယ်သူကို ပါဆယ် မပေးရသေးပါ/);
+    const handover = page.locator('form[action$="/handover"] button');
+    assert.ok(await handover.evaluate((button) => button.getBoundingClientRect().height >= 58));
+    await handover.click();
+    const confirm = page.locator('dialog.review-dialog[open]');
+    await confirm.getByRole('button', { name: 'ပါဆယ်ပေးပြီးကြောင်း အတည်ပြုရန်' }).waitFor();
+    await confirm.locator('button.secondary').click();
+    await confirm.waitFor({ state: 'hidden' });
+    assert.match(await page.locator('#handover-step').innerText(), /မပေးရသေးပါ/);
+    await page.locator('#handover-step').screenshot({ path: join(tmpdir(), 'courier-handover-pending-my.png') });
+
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.locator('header .language-switch button[value=en]').click();
+    await page.locator('html[lang=en]').waitFor({ state: 'attached' });
+    await handover.click();
+    await confirm.getByRole('button', { name: 'Confirm parcels handed over' }).click();
+    await page.waitForLoadState('networkidle');
+    assert.equal(await handover.count(), 0);
     assert.match(await page.locator('.trip-workflow').textContent(),/Handed to carrier/);
     const manifest = await context.newPage();
     await manifest.goto(await page.locator('a[href$="/manifest"]').getAttribute('href'));

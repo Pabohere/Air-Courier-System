@@ -46,7 +46,17 @@ class DispatchController extends Controller
             ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->where('carrier_name', 'like', '%'.$search.'%')->orWhere('reference', 'like', '%'.$search.'%')->orWhere('flight', 'like', '%'.$search.'%')->orWhere('partner', 'like', '%'.$search.'%')->orWhereHas('shipments', fn ($parcels) => $parcels->where('tracking_number', 'like', '%'.$search.'%'))))
             ->latest('id')->paginate(20)->withQueryString();
 
-        return view('dispatches.index', ['carriers' => Carrier::orderBy('name')->get(), 'originBranch' => $originBranch, 'operationBranchId' => $operationBranchId, 'draft' => $draft, 'entryDrafts' => EntryDraft::openFor($request->user(), 'trip')->latest()->get(), 'weekly' => $weekly, 'weekStart' => $weekStart, 'dispatches' => $dispatches, 'ready' => Shipment::visibleTo($request->user())->with(['originBranch', 'destinationBranch', 'currentBranch', 'payments'])->whereIn('status', ['Received', 'Processing', 'Ready for Dispatch'])->where('in_storage', true)->whereColumn('current_branch_id', 'origin_branch_id')->where('origin_branch_id', $operationBranchId ?? 0)->whereNull('dispatch_id')->get()]);
+        $pendingHandovers = Dispatch::visibleTo($request->user())
+            ->where('origin_branch_id', $operationBranchId ?? 0)
+            ->whereNull('handed_over_at')
+            ->whereHas('shipments')
+            ->withCount('shipments')
+            ->latest('id')
+            ->paginate(5, ['*'], 'handover_page')
+            ->withQueryString()
+            ->fragment('handover-queue');
+
+        return view('dispatches.index', ['carriers' => Carrier::orderBy('name')->get(), 'originBranch' => $originBranch, 'operationBranchId' => $operationBranchId, 'draft' => $draft, 'entryDrafts' => EntryDraft::openFor($request->user(), 'trip')->latest()->get(), 'weekly' => $weekly, 'weekStart' => $weekStart, 'dispatches' => $dispatches, 'pendingHandovers' => $pendingHandovers, 'ready' => Shipment::visibleTo($request->user())->with(['originBranch', 'destinationBranch', 'currentBranch', 'payments'])->whereIn('status', ['Received', 'Processing', 'Ready for Dispatch'])->where('in_storage', true)->whereColumn('current_branch_id', 'origin_branch_id')->where('origin_branch_id', $operationBranchId ?? 0)->whereNull('dispatch_id')->get()]);
     }
 
     public function records(Request $request): View

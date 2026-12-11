@@ -72,8 +72,20 @@ class FlightPlanClarityTest extends TestCase
     {
         $flight = $this->flight('YGN', '2026-12-06T14:00');
         $parcel = $this->parcel($flight);
-        $staff = User::factory()->create(['branch_id' => $flight->origin_branch_id]);
-        $response = $this->actingAs($staff)->get(route('dispatches.show', $flight))->assertOk();
+        $otherBranchFlight = $this->flight('SG', '2026-12-06T14:00');
+        $this->parcel($otherBranchFlight);
+        $emptyPlan = $this->flight('YGN', '2026-12-07T14:00');
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->withSession(['dashboard_branch_code' => 'YGN', 'locale' => 'my']);
+        $this->get(route('dispatches.index'))->assertOk()
+            ->assertSeeInOrder(['ပို့မယ့်အစီအစဉ် သိမ်းရန်', 'သယ်သူကို ပါဆယ်ပေးပြီးမှ အတည်ပြုရန်', 'အစီအစဉ်သာ သိမ်းရန်'])
+            ->assertSee(route('dispatches.show', $flight).'#handover-step')
+            ->assertDontSee(route('dispatches.show', $otherBranchFlight).'#handover-step')
+            ->assertDontSee(route('dispatches.show', $emptyPlan).'#handover-step');
+
+        $response = $this->get(route('dispatches.show', $flight))->assertOk()
+            ->assertSee('သယ်သူကို ပါဆယ် မပေးရသေးပါ')
+            ->assertSee('ပါဆယ်ပေးပြီးကြောင်း အတည်ပြုရန်');
         $dom = new \DOMDocument;
         @$dom->loadHTML($response->getContent());
         $this->assertSame(1, (new \DOMXPath($dom))->query('//form[contains(@action,"/handover")]/button[not(@disabled)]')->length);
@@ -83,6 +95,10 @@ class FlightPlanClarityTest extends TestCase
         $this->assertSame('Dispatched', $parcel->fresh()->status);
         $this->assertFalse($parcel->fresh()->in_storage);
         $this->assertSame(1, $parcel->events()->where('status', 'Dispatched')->count());
+        $this->get(route('dispatches.show', $flight))->assertOk()
+            ->assertSee('သယ်သူကို ပါဆယ်ပေးပြီးပါပြီ')
+            ->assertDontSee(route('dispatches.handover', $flight));
+        $this->get(route('dispatches.index'))->assertOk()->assertDontSee(route('dispatches.show', $flight).'#handover-step');
     }
 
     public function test_manual_flight_time_edit_uses_origin_timezone_and_preserves_handover_parcels_and_payments(): void

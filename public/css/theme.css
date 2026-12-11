@@ -1070,9 +1070,56 @@ html[data-navigation-pending]::after { content: ""; position: fixed; z-index: 99
 .flight-schedule { padding:18px 20px; margin-block:18px; border:1px solid var(--line); border-radius:10px; background:var(--tint); white-space:normal; }
 .flight-schedule p { margin:8px 0; }
 .flight-schedule-compact { margin:8px 0; padding:10px; font-size:16px; max-width:380px; }
-.trip-workflow { list-style:none; padding:0; margin-block:24px; display:grid; gap:16px; }
-.trip-workflow li { padding:16px; border-left:4px solid var(--primary); background:var(--tint); }
-.trip-workflow p { margin:8px 0 0; }
+.dispatch-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+}
+.dispatch-steps .dispatch-step {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    margin: 0;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--blue-soft);
+    color: var(--ink);
+}
+.dispatch-steps .dispatch-step--handover { background: var(--amber-soft); }
+.dispatch-steps .dispatch-step:hover { border-color: var(--primary); }
+.dispatch-step strong { font-size: 20px; line-height: 1.65; }
+.dispatch-steps .dispatch-step span { width: auto; font-size: 17px; }
+.dispatch-step-count { font-weight: 700; }
+:where(#flight-plan, #handover-queue, #handover-step, #assigned-parcels) { scroll-margin-top: 88px; }
+.dispatch-pending-plan {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    padding-block: 12px;
+}
+.dispatch-pending-plan + .dispatch-pending-plan { border-top: 1px solid var(--line); }
+.dispatch-pending-plan :is(strong, span) { display: block; overflow-wrap: anywhere; }
+.dispatch-secondary-links, .dispatch-handover-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 16px; }
+.trip-workflow { list-style: none; padding: 0; margin-block: 24px; display: grid; gap: 12px; }
+.trip-workflow li { padding: 18px; border-inline-start: 4px solid var(--line); border-radius: 10px; background: var(--card); }
+.trip-workflow .trip-workflow--done { background: var(--mint-soft); border-color: var(--mint-ink); }
+.trip-workflow .trip-workflow--pending { background: var(--amber-soft); border-color: var(--amber-ink); }
+.trip-workflow h2 { margin: 0; }
+.trip-workflow p { margin: 8px 0 0; }
+#flight-plan [data-workflow-submit] .button, .trip-workflow .dispatch-handover-actions .button {
+    min-height: 58px;
+    white-space: normal;
+    text-align: center;
+}
+@media (max-width: 700px) {
+    .dispatch-steps { grid-template-columns: minmax(0, 1fr); }
+    .dispatch-pending-plan .button, #flight-plan [data-workflow-submit] .button,
+    .dispatch-handover-actions > *, .dispatch-handover-actions .button { width: 100%; }
+}
 @media(max-width:780px) {
  .parcel-summary,.parcel-pick { padding:16px; }
  .parcel-summary-heading { flex-direction:column; gap:12px; }

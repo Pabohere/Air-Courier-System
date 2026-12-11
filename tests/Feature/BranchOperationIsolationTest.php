@@ -58,7 +58,7 @@ class BranchOperationIsolationTest extends TestCase
 
             $this->actingAs($admin)->withSession(['dashboard_branch_code' => $destination->code]);
             $this->get(route('shipments.show', $parcel))->assertOk()->assertDontSee('Open flight plan');
-            $this->get(route('dispatches.show', $dispatch))->assertOk()->assertDontSee('Record handover')->assertDontSee('Remove from draft');
+            $this->get(route('dispatches.show', $dispatch))->assertOk()->assertDontSee(route('dispatches.handover', $dispatch))->assertDontSee('Remove from draft');
             $eventCount = $parcel->events()->count();
             $movementCount = $parcel->storageMovements()->count();
             $this->post(route('dispatches.handover', $dispatch), ['origin_branch_id' => $origin->id, 'branch_id' => $origin->id])->assertForbidden();

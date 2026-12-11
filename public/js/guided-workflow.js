@@ -208,7 +208,7 @@
         cancel.className = 'button secondary';
         confirm.className = 'button';
         cancel.textContent = document.documentElement.dataset.cancelLabel;
-        confirm.textContent = document.documentElement.dataset.confirmLabel;
+        confirm.textContent = form.dataset.confirmLabel || document.documentElement.dataset.confirmLabel;
         actions.append(cancel, confirm);
         dialog.append(title, description, summary, actions);
         document.body.append(dialog);
