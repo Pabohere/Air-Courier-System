@@ -60,6 +60,11 @@ class Shipment extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function damageReports(): HasMany
+    {
+        return $this->hasMany(DamageReport::class)->orderBy('id');
+    }
+
     public function storageMovements(): HasMany
     {
         return $this->hasMany(StorageMovement::class)->orderBy('id');

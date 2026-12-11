@@ -105,12 +105,13 @@ class GuidedWorkspaceTest extends TestCase
         $branch = ['origin_branch_id' => $staff->branch_id, 'destination_branch_id' => Branch::where('code', 'SG')->value('id'), 'current_branch_id' => $staff->branch_id, 'price' => '10.00'];
         $paid = Shipment::factory()->create($branch);
         $refunded = Shipment::factory()->create($branch);
+        $cancelled = Shipment::factory()->create($branch + ['status' => 'Cancelled']);
         Payment::factory()->create(['shipment_id' => $paid->id, 'amount' => '10.00']);
         Payment::factory()->create(['shipment_id' => $refunded->id, 'amount' => '10.00']);
         Payment::factory()->create(['shipment_id' => $refunded->id, 'amount' => '2.00', 'type' => 'refund']);
         $this->actingAs($staff)->get(route('shipments.index', ['task' => 'payment']))->assertOk()
-            ->assertSee($refunded->tracking_number)->assertSee('2.00')->assertDontSee($paid->tracking_number);
-        $this->get(route('shipments.index', ['task' => 'payment', 'balance' => 'all']))->assertOk()->assertSee($paid->tracking_number)->assertSee($refunded->tracking_number);
+            ->assertSee($refunded->tracking_number)->assertSee('2.00')->assertDontSee($paid->tracking_number)->assertDontSee($cancelled->tracking_number);
+        $this->get(route('shipments.index', ['task' => 'payment', 'balance' => 'all']))->assertOk()->assertSee($paid->tracking_number)->assertSee($refunded->tracking_number)->assertSee($cancelled->tracking_number);
     }
 
     public function test_company_details_can_be_saved_without_changing_locked_currency_or_weight_unit(): void

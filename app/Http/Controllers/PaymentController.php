@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Shipment;
+use App\Models\Payment;
 use App\Services\BranchAccess;
 use App\Services\CourierService;
 use App\Services\PaymentDetails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class PaymentController extends Controller
 {
@@ -18,9 +20,17 @@ class PaymentController extends Controller
 
     public function store(Request $request, Shipment $shipment, CourierService $service): RedirectResponse
     {
-        $service->recordPayment($shipment, $this->validated($request), $request->user());
+        $payment = $service->recordPayment($shipment, $this->validated($request), $request->user());
 
-        return back()->with('success', __('Payment recorded.'));
+        return back()->with('success', __('Payment recorded.'))->with('payment_receipt_id', $payment->id);
+    }
+
+    public function receipt(Request $request, Shipment $shipment, Payment $payment): View
+    {
+        abort_unless(BranchAccess::canRead($request->user(), $shipment), 403);
+        abort_unless($payment->shipment_id === $shipment->id && $payment->type === 'payment', 404);
+        $payment->load(['method', 'staff']);
+        return view('shipments.payment-receipt', compact('shipment', 'payment'));
     }
 
     public function refund(Request $request, Shipment $shipment, CourierService $service): RedirectResponse

@@ -865,5 +865,21 @@
   "Show unpaid parcels": "ကျန်ငွေရှိသော ပါဆယ်များ ပြရန်",
   "Show all parcels": "ပါဆယ်အားလုံး ပြရန်",
   "No matching parcels with a balance. Try searching or show all parcels.": "ကျန်ငွေရှိသော ပါဆယ် မတွေ့ပါ။ ထပ်ရှာပါ သို့မဟုတ် ပါဆယ်အားလုံးကို ကြည့်ပါ။",
-  "Plan saved. Parcels are still at the shop. When the carrier takes them, press the button below.": "ခရီးစဉ်သိမ်းပြီးပါပြီ။ ပါဆယ်များ ဆိုင်မှာရှိနေသေးသည်။ သယ်ယူသူထံ တကယ်လွှဲပေးပြီးမှ အောက်ပါခလုတ်ကို နှိပ်ပါ။"
+  "Plan saved. Parcels are still at the shop. When the carrier takes them, press the button below.": "ခရီးစဉ်သိမ်းပြီးပါပြီ။ ပါဆယ်များ ဆိုင်မှာရှိနေသေးသည်။ သယ်ယူသူထံ တကယ်လွှဲပေးပြီးမှ အောက်ပါခလုတ်ကို နှိပ်ပါ။",
+  "Payment receipt": "ငွေလက်ခံပြေစာ",
+  "Receipt number": "ပြေစာနံပါတ်",
+  "Payment saved. Print the payment receipt.": "ငွေလက်ခံပြီးပါပြီ။ ပြေစာကို ပုံနှိပ်နိုင်ပါပြီ။",
+  "Open payment receipt to print": "ငွေလက်ခံပြေစာ ဖွင့်ပြီး ပုံနှိပ်ရန်",
+  "This older payment has no saved receipt snapshot. Current parcel details are shown.": "ဤငွေလက်ခံမှုဟောင်းအတွက် မူရင်းပြေစာ မသိမ်းထားပါ။ လက်ရှိပါဆယ်အချက်အလက်များကို ပြထားသည်။",
+  "Damage reports": "ပါဆယ်ပျက်စီးမှု မှတ်တမ်းများ",
+  "Damage report": "ပါဆယ်ပျက်စီးမှု",
+  "Damage report saved.": "ပျက်စီးမှု မှတ်တမ်းသိမ်းပြီးပါပြီ။",
+  "No damage reported.": "ပျက်စီးမှု မမှတ်တမ်းတင်ရသေးပါ။",
+  "Open damage photo": "ပျက်စီးဓာတ်ပုံ ဖွင့်ရန်",
+  "Report damage": "ပျက်စီးမှု မှတ်တမ်းတင်ရန်",
+  "Describe the damage": "ပျက်စီးပုံနှင့် မှတ်ချက်",
+  "Damage photos (optional, up to 5)": "ပျက်စီးဓာတ်ပုံများ (မတင်လည်းရသည်၊ ၅ ပုံအထိ)",
+  "Each photo must be at most 1 MB.": "ဓာတ်ပုံတစ်ပုံလျှင် 1 MB ထက် မပိုရပါ။",
+  "Save damage report": "ပျက်စီးမှု သိမ်းရန်",
+  "This submission was already used for a different report.": "ဤမှတ်တမ်းနံပါတ်ကို အသုံးပြုပြီးဖြစ်သည်။ စာမျက်နှာပြန်ဖွင့်ပါ။"
 }

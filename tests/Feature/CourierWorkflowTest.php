@@ -7,6 +7,7 @@ use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Destination;
 use App\Models\PaymentMethod;
+use App\Models\Payment;
 use App\Models\Rate;
 use App\Models\Reconciliation;
 use App\Models\Shipment;
@@ -128,6 +129,22 @@ class CourierWorkflowTest extends TestCase
         $this->assertSame(1200, $shipment->fresh()->balanceCents());
         $this->assertDatabaseHas('payments', ['shipment_id' => $shipment->id, 'amount' => '10.00', 'staff_id' => $user->id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'payment.recorded']);
+    }
+
+    public function test_each_payment_receipt_keeps_its_original_amount_and_balance(): void
+    {
+        [$user, $shipment] = $this->booked();
+        $first = app(CourierService::class)->recordPayment($shipment, $this->paymentData('10.00'), $user);
+        $second = app(CourierService::class)->recordPayment($shipment, $this->paymentData('12.00'), $user);
+        $this->assertNotSame($first->id, $second->id);
+        $this->actingAs($user)->get(route('payments.receipt', [$shipment, $first]))->assertOk()->assertSee('PAY-'.$first->id)->assertSee('12.00');
+        $this->get(route('shipments.index', ['q' => 'PAY-'.$first->id]))->assertOk()->assertSee($shipment->tracking_number);
+        $this->assertSame('12.00', $first->fresh()->receipt_snapshot['balance_after']);
+        $this->assertSame('0.00', $second->fresh()->receipt_snapshot['balance_after']);
+        $other = Shipment::factory()->create();
+        $this->get(route('payments.receipt', [$other, $first]))->assertNotFound();
+        auth()->logout();
+        $this->get(route('payments.receipt', [$shipment, $first]))->assertRedirect(route('login'));
     }
 
     public function test_full_payment_clears_the_balance(): void

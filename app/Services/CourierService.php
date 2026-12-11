@@ -170,7 +170,8 @@ class CourierService
                 throw ValidationException::withMessages(['amount' => __('Payment must be positive and cannot exceed the outstanding balance.')]);
             }
             $details = PaymentDetails::values($data, $method);
-            $payment = Payment::create($details + ['shipment_id' => $locked->id, 'payment_method_id' => $method->id, 'branch_id' => $branchId, 'type' => 'payment', 'amount' => Money::decimal($amount), 'currency' => $locked->currency, 'payment_date' => $data['payment_date'], 'reference' => $data['reference'] ?? null, 'submission_key' => $data['submission_key'], 'staff_id' => $user->id]);
+            $snapshot = ['tracking_number' => $locked->tracking_number, 'sender_name' => $locked->sender['name'] ?? '', 'recipient_name' => $locked->recipient_name, 'charge' => $locked->price, 'paid_before' => Money::decimal($locked->paidCents()), 'balance_after' => Money::decimal($locked->balanceCents() - $amount), 'method' => $method->name, 'staff' => $user->name];
+            $payment = Payment::create($details + ['receipt_snapshot' => $snapshot, 'shipment_id' => $locked->id, 'payment_method_id' => $method->id, 'branch_id' => $branchId, 'type' => 'payment', 'amount' => Money::decimal($amount), 'currency' => $locked->currency, 'payment_date' => $data['payment_date'], 'reference' => $data['reference'] ?? null, 'submission_key' => $data['submission_key'], 'staff_id' => $user->id]);
             $this->audit($user, 'payment.recorded', $payment);
 
             return $payment;

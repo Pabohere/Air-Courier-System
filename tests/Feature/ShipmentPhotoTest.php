@@ -57,6 +57,23 @@ class ShipmentPhotoTest extends TestCase
         }
     }
 
+    public function test_damage_report_keeps_private_photos_and_an_activity_record(): void
+    {
+        $data = $this->booking();
+        $this->actingAs($this->ygn)->post(route('shipments.store'), $data)->assertSessionHasNoErrors();
+        $shipment = Shipment::where('booking_key', $data['booking_key'])->sole();
+        $key = (string) Str::uuid();
+        $this->post(route('damage-reports.store', $shipment), ['submission_key' => $key, 'remarks' => 'Corner damaged', 'photos' => $this->photos(2)])->assertSessionHasNoErrors();
+        $report = $shipment->damageReports()->sole();
+        $this->assertCount(2, $report->photos);
+        $this->assertDatabaseHas('shipment_events', ['shipment_id' => $shipment->id, 'staff_id' => $this->ygn->id, 'notes' => 'Damage report #'.$report->id.': Corner damaged']);
+        $this->get(route('damage-reports.photo', [$shipment, $report, $report->photos[0]['id']]))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->post(route('damage-reports.store', $shipment), ['submission_key' => $key, 'remarks' => 'Corner damaged'])->assertSessionHasNoErrors();
+        $this->assertSame(1, $shipment->damageReports()->count());
+        auth()->logout();
+        $this->get(route('damage-reports.photo', [$shipment, $report, $report->photos[0]['id']]))->assertRedirect(route('login'));
+    }
+
     public function test_booking_with_five_photos_saves_private_gallery_and_replayed_uploads_do_not_duplicate_files(): void
     {
         $data = $this->booking();

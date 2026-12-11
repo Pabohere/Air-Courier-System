@@ -20,6 +20,9 @@
 </div>
 </div>
 
+@if(session('payment_receipt_id'))
+<section class="notice success"><p>{{ __('Payment saved. Print the payment receipt.') }}</p><a class="button" href="{{ route('payments.receipt', [$shipment, session('payment_receipt_id'), 'print' => 1]) }}" target="_blank" rel="noopener">{{ __('Open payment receipt to print') }}</a></section>
+@endif
 @if(session('success') === __('Shipment booked. Price is saved and locked.'))
 <section class="notice success booking-complete" role="status"><h2>{{ __('Parcel successfully registered!') }}</h2><p>{{ __('Parcel Number') }}: <strong>{{ $shipment->tracking_number }}</strong></p><div class="actions"><a class="button" href="{{ route('shipments.receipt', $shipment) }}" target="_blank" rel="noopener">{{ __('Print receipt / label ↗') }}</a><a class="button secondary" href="{{ route('shipments.create') }}">＋ {{ __('Receive Another Parcel') }}</a><a class="button secondary" href="{{ route('dashboard') }}">{{ __('Return Home') }}</a></div></section>
 @endif
@@ -83,6 +86,14 @@
 {{ __('Cancelled shipment has retained payments. An administrator should review whether a refund is required.') }}
 </div>
 @endif
+<section class="card"><div class="card-head"><h2>{{ __('Damage reports') }}</h2></div><div class="card-body">
+@forelse($shipment->damageReports as $report)
+<article><p><strong>{{ __('Damage report') }} #{{ $report->id }}</strong> · {{ $report->staff->name }} · {{ \Carbon\CarbonImmutable::parse($report->getRawOriginal('created_at'), 'UTC')->timezone($displayTimezone)->format('d M Y H:i') }}</p><p class="preserve">{{ $report->remarks }}</p><div class="actions">@foreach($report->photos as $photo)<a class="button secondary" target="_blank" rel="noopener" href="{{ route('damage-reports.photo', [$shipment, $report, $photo['id']]) }}">{{ __('Open damage photo') }} {{ $loop->iteration }}</a>@endforeach</div></article>
+@empty<p>{{ __('No damage reported.') }}</p>@endforelse
+@if(\App\Services\BranchAccess::canRead(auth()->user(), $shipment) && (auth()->user()->isAdmin() || auth()->user()->branch_id === ($shipment->current_branch_id ?? $shipment->origin_branch_id)))
+<details><summary>{{ __('Report damage') }}</summary><form method="post" enctype="multipart/form-data" action="{{ route('damage-reports.store', $shipment) }}">@csrf<input type="hidden" name="submission_key" value="{{ old('submission_key', \Illuminate\Support\Str::uuid()) }}"><label>{{ __('Describe the damage') }}<textarea name="remarks" maxlength="2000" required>{{ old('remarks') }}</textarea></label><label>{{ __('Damage photos (optional, up to 5)') }}<input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple></label><p class="help">{{ __('Each photo must be at most 1 MB.') }}</p><button class="button">{{ __('Save damage report') }}</button></form></details>
+@endif
+</div></section>
 <details class="workflow-details" @if(request('task') !== 'payment' && old('_payment_form') === 'record' && $errors->any()) open @endif><summary>{{ __('Details, payments and history') }}</summary>
 <div class="split">
 <div>
@@ -188,6 +199,7 @@
 <tr>
 <td>
 #{{ $payment->id }} · {{ __(ucfirst($payment->type)) }}<small>{{ $payment->payment_date->locale(app()->getLocale())->translatedFormat('d M Y') }}</small>@if($payment->original_payment_id)<small>{{ __('Refund of #') }}{{ $payment->original_payment_id }}</small>@endif
+@if($payment->type === 'payment')<small><a href="{{ route('payments.receipt', [$shipment, $payment]) }}" target="_blank" rel="noopener">{{ __('Open payment receipt to print') }}</a></small>@endif
 </td>
 <td>
 {{ __($payment->method->name) }}@if($payment->remark)<small>{{ $payment->remark }}</small>@endif<small>{{ $payment->reference }}</small>@if($payment->reason)<small class="wrap">{{ $payment->reason }}</small>@endif

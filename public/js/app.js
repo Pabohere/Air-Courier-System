@@ -44,6 +44,13 @@ document.querySelectorAll('[data-print]').forEach((button) => {
     button.addEventListener('click', () => window.print());
 });
 
+if (document.body.hasAttribute('data-print-on-open')) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('print');
+    history.replaceState(null, '', url);
+    window.addEventListener('load', () => window.print(), { once: true });
+}
+
 const originBranch = document.querySelector('[data-origin-branch]');
 const destinationBranch = document.querySelector('[data-destination-branch]');
 if (originBranch && destinationBranch) {
