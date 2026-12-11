@@ -63,7 +63,7 @@ class SimpleWorkflowTest extends TestCase
             $this->assertNotNull($parcel->fresh()->dispatch->handed_over_at);
             $this->assertSame(['Received', 'Processing', 'Ready for Dispatch', 'Dispatched'], $parcel->events()->pluck('status')->all());
             $this->post(route('dispatches.store'), $dispatchData)->assertSessionHasErrors('shipments');
-            $this->actingAs($destination)->get(route('branches.index', ['tab' => 'incoming']))->assertOk()->assertViewHas('incoming', fn ($rows) => $rows->contains('id', $parcel->id))->assertViewHas('activeTab', 'incoming');
+            $this->actingAs($destination)->get(route('branches.index', ['tab' => 'incoming']))->assertOk()->assertViewHas('incoming', fn ($rows) => $rows->contains('id', $parcel->id))->assertViewIs('branches.incoming');
             $this->actingAs($destination)->post(route('shipments.receive', $parcel), ['storage_location' => 'Collection shelf'])->assertSessionHasNoErrors();
             $this->assertSame('Ready for Collection', $parcel->fresh()->status);
             $this->assertSame('Collection shelf', $parcel->fresh()->storage_location);

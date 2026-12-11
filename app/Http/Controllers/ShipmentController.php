@@ -46,9 +46,21 @@ class ShipmentController extends Controller
     public function show(Shipment $shipment): View
     {
         abort_unless(BranchAccess::canRead(auth()->user(), $shipment), 403);
+
+        if (request()->query('task') === 'arrival' && $shipment->origin_branch_id && $shipment->destination_branch_id) {
+            $shipment->load(['originBranch', 'destinationBranch', 'dispatch']);
+
+            return view('shipments.arrival', compact('shipment'));
+        }
+
         $shipment->load(['originBranch', 'destinationBranch', 'customer', 'events.staff', 'payments.method', 'payments.staff', 'dispatch', 'creator', 'storageMovements.staff', 'storageMovements.branch', 'currentBranch', 'damageReports.staff']);
 
-        return view('shipments.show', ['shipment' => $shipment, 'transitions' => app(CourierService::class)->availableTransitions($shipment, auth()->user()), 'methods' => PaymentMethod::where('active', true)->get()]);
+        $transitions = app(CourierService::class)->availableTransitions($shipment, auth()->user());
+        if ($shipment->origin_branch_id && $shipment->destination_branch_id) {
+            $transitions = array_diff($transitions, ['Arrived at Branch']);
+        }
+
+        return view('shipments.show', ['shipment' => $shipment, 'transitions' => $transitions, 'methods' => PaymentMethod::where('active', true)->get()]);
     }
 
     public function status(Request $request, Shipment $shipment, CourierService $service): RedirectResponse

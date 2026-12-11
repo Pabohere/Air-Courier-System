@@ -72,9 +72,12 @@ class BranchOperationIsolationTest extends TestCase
             $this->get(route('shipments.show', $parcel))->assertOk()->assertSee('Open flight plan');
             $this->post(route('dispatches.handover', $dispatch))->assertSessionHasNoErrors();
             $this->assertSame('Dispatched', $parcel->fresh()->status);
-            $this->get(route('dispatches.show', $dispatch))->assertOk()->assertDontSee('Receive at '.$destination->code.' branch');
+            $this->get(route('dispatches.show', $dispatch))->assertOk()->assertDontSee('Review parcel before confirming arrival');
             $this->post(route('shipments.receive', $parcel), ['storage_location' => 'Destination shelf'])->assertForbidden();
             $this->assertNull($parcel->fresh()->arrived_at);
+            $this->get(route('shipments.show', ['shipment' => $parcel, 'task' => 'arrival']))->assertOk()
+                ->assertSee('Switch to the responsible branch on Home before continuing.')
+                ->assertDontSee(route('shipments.receive', $parcel));
 
             $this->get(route('dashboard', ['branch_id' => $destination->id]))->assertOk();
             $this->post(route('shipments.receive', $parcel), ['storage_location' => 'Destination shelf'])->assertSessionHasNoErrors();

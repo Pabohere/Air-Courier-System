@@ -60,7 +60,7 @@
 <p>{{ __('Person carrying this parcel') }}: <strong>{{ (int) $shipment->carrier_position === 2 ? $dispatch->second_carrier_name : ($dispatch->carrier_name ?: __('Carrier not recorded')) }}</strong></p>
 <div class="parcel-trip-actions">
 @if($dispatch->handed_over_at && $shipment->destination_branch_id && in_array($shipment->status, ['Dispatched', 'In Transit']) && \App\Services\BranchAccess::canOperate(auth()->user(), $shipment->destination_branch_id))
-<form method="post" action="{{ route('shipments.receive', $shipment) }}">@csrf<input type="hidden" name="storage_location" value="Receiving area"><button class="button">{{ __('Receive at :branch branch', ['branch' => $shipment->destinationBranch?->code]) }}</button></form>
+<a class="button" href="{{ route('shipments.show', ['shipment' => $shipment, 'task' => 'arrival']) }}">{{ __('Review parcel before confirming arrival') }}</a>
 @elseif($shipment->arrived_at)<p>{{ __('Arrived at :branch branch', ['branch' => $shipment->destinationBranch?->code]) }} · {{ $shipment->arrived_at->copy()->timezone($shipment->destinationBranch?->timezone ?? config('app.timezone'))->format('d M Y H:i') }}</p>@endif
 @if(!$dispatch->handed_over_at && (!$dispatch->origin_branch_id || \App\Services\BranchAccess::canOperate(auth()->user(), $dispatch->origin_branch_id)))
 <form method="post" action="{{ route('dispatches.unassign', [$dispatch, $shipment]) }}">@csrf @method('DELETE')<button class="button secondary">{{ __('Remove from draft') }}</button></form>@endif

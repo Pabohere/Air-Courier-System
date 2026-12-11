@@ -88,8 +88,22 @@ class DispatchCarrierTest extends TestCase
             $this->post(route('dispatches.handover', $dispatch))->assertSessionHasNoErrors();
             $destinationStaff = User::factory()->create(['branch_id' => $parcel->destination_branch_id]);
             $this->actingAs($destinationStaff)->get(route('branches.index'))->assertOk()->assertSee($dispatch->carrier_name)->assertSee('TEST101');
-            $this->get(route('dispatches.show', $dispatch))->assertOk()->assertSee('Receive at '.$parcel->destinationBranch->code.' branch')->assertViewHas('dispatch', fn ($row) => (int) $row->arrived_count === 0);
-            $this->post(route('shipments.receive', $parcel), ['storage_location' => 'Receiving area'])->assertSessionHasNoErrors();
+            $arrivalUrl = route('shipments.show', ['shipment' => $parcel, 'task' => 'arrival']);
+            $incomingUrl = route('branches.index', ['branch_id' => $parcel->destination_branch_id, 'tab' => 'incoming']);
+            $this->get($incomingUrl)->assertOk()->assertSee('Check the incoming parcel list')
+                ->assertSee($parcel->tracking_number)->assertSee($parcel->recipient_name)
+                ->assertSee($arrivalUrl)->assertDontSee(route('shipments.receive', $parcel));
+            $this->get(route('dispatches.show', $dispatch))->assertOk()->assertSee($arrivalUrl)
+                ->assertDontSee(route('shipments.receive', $parcel))
+                ->assertViewHas('dispatch', fn ($row) => (int) $row->arrived_count === 0);
+            $this->get($arrivalUrl)->assertOk()->assertSee('Check this parcel')
+                ->assertSee('Confirm only when the parcel is at your branch')->assertSee(route('shipments.receive', $parcel));
+            $this->assertNull($parcel->fresh()->arrived_at);
+            $this->from($arrivalUrl)->post(route('shipments.receive', $parcel), ['storage_location' => 'Receiving area'])
+                ->assertSessionHasNoErrors()->assertRedirect($arrivalUrl);
+            $this->get($arrivalUrl)->assertOk()->assertSee('Parcel arrival recorded')->assertSee(e($incomingUrl), false)
+                ->assertDontSee(route('shipments.receive', $parcel));
+            $this->get($incomingUrl)->assertOk()->assertDontSee($parcel->tracking_number);
             $this->get(route('dispatches.show', $dispatch))->assertOk()->assertViewHas('dispatch', fn ($row) => (int) $row->arrived_count === 1);
             $this->post(route('shipments.receive', $second), ['storage_location' => 'Receiving area'])->assertSessionHasNoErrors();
             $this->get(route('dispatches.index'))->assertOk()->assertSee('Arrived at '.$parcel->destinationBranch->code.' branch');

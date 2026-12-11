@@ -62,7 +62,11 @@ try {
  await page.locator('dialog.review-dialog[open] button:not(.secondary)').click();await page.waitForLoadState('networkidle');
  await page.locator('header form[action$="/logout"] button').click();await page.waitForURL('**/login');
  await login('sg@courier.test');await page.goto(parcelURL);
- const receive=page.locator('form[action$="/receive"]');await receive.locator('[name=storage_location]').fill('QA collection shelf');await receive.locator('button').click();await page.waitForLoadState('networkidle');
+ await page.getByRole('link',{name:'Review parcel before confirming arrival'}).click();
+ const receive=page.locator('form[action$="/receive"]');await receive.locator('[name=storage_location]').fill('QA collection shelf');await receive.locator('button').click();
+ await page.getByRole('button',{name:'Confirm parcel arrived',exact:true}).click();
+ await page.getByRole('heading',{name:'Parcel arrival recorded'}).waitFor();
+ await page.goto(parcelURL);
  const collect=page.locator('form[action$="/collect"]');await collect.locator('[name=receive_balance]').check();await collect.locator('[name=cash_tendered]').fill('20000.00');
  await collect.locator('button').click();await page.locator('dialog.review-dialog[open]').waitFor();
  assert.match(await page.locator('dialog.review-dialog[open]').textContent(),/20000.00/);

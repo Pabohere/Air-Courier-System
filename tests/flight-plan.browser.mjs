@@ -156,6 +156,47 @@ try {
     assert.ok(historyGeometry.content<=historyGeometry.width+1,JSON.stringify(historyGeometry));
     await page.screenshot({path:join(tmpdir(),'courier-flight-records-my-mobile.png'),fullPage:true});
     console.log('PASS: carrier/flight/parcel history search, planned vs handed-over filter, full trip links and Myanmar mobile navigation');
+    // Use the receiving branch and prove dismissing the final review does not record arrival.
+    const receiver = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+    try {
+        const arrivalPage = await receiver.newPage();
+        await arrivalPage.goto('/login');
+        await arrivalPage.locator('[name=email]').fill('sg@courier.test');
+        await arrivalPage.locator('[name=password]').fill('CourierDemo2026!');
+        await arrivalPage.locator('form:has([name=password]) button').click();
+        await arrivalPage.waitForURL(url => url.pathname === '/');
+        await arrivalPage.goto('/branches?tab=incoming&q=' + encodeURIComponent(tracking));
+        await arrivalPage.locator('header .language-switch button[value=my]').click();
+        await arrivalPage.locator('html[lang=my]').waitFor({state:'attached'});
+        await arrivalPage.setViewportSize({ width: 390, height: 844 });
+        assert.equal(await arrivalPage.locator('.incoming-parcel').count(), 1);
+        assert.match(await arrivalPage.locator('.incoming-parcel').innerText(), /Flight QA recipient 1/);
+        assert.match(await arrivalPage.locator('.incoming-parcel').innerText(), /2 ခု/);
+        const reviewLink = arrivalPage.locator('.incoming-parcel a');
+        assert.ok(await reviewLink.evaluate(link => link.getBoundingClientRect().height >= 58));
+        await reviewLink.click();
+        assert.match(await arrivalPage.locator('#arrival-confirm-title').innerText(), /ပါဆယ်တကယ်ရောက်မှ အတည်ပြုရန်/);
+        const receive = arrivalPage.locator('form[action$="/receive"]');
+        await receive.locator('[name=storage_location]').fill('QA receiving shelf');
+        await receive.locator('button').click();
+        const confirmation = arrivalPage.locator('dialog.review-dialog[open]');
+        assert.match(await confirmation.textContent(), /QA receiving shelf/);
+        assert.ok((await confirmation.textContent()).includes(tracking));
+        await confirmation.locator('button.secondary').click();
+        assert.equal(await receive.isVisible(), true);
+        const lists = await receiver.request.get('/branches?tab=incoming&q=' + encodeURIComponent(tracking));
+        assert.ok((await lists.text()).includes('ရောက်ကြောင်း မအတည်ပြုရသေးပါ'));
+        await arrivalPage.locator('.arrival-review').screenshot({path:join(tmpdir(),'courier-arrival-confirm-my-mobile.png')});
+        await receive.locator('button').click();
+        await confirmation.getByRole('button', {name:'ပါဆယ်ရောက်ပြီးကြောင်း အတည်ပြုရန်'}).click();
+        await arrivalPage.getByRole('heading',{name:'ပါဆယ်ရောက်ကြောင်း မှတ်တမ်းတင်ပြီးပါပြီ'}).waitFor();
+        assert.equal(await receive.count(), 0);
+        await arrivalPage.getByRole('link',{name:'ရောက်လာမယ့် ပါဆယ်စာရင်းသို့ ပြန်ရန်',exact:true}).click();
+        assert.equal(await arrivalPage.locator('.incoming-parcel').filter({hasText:tracking}).count(), 0);
+        console.log('PASS: Myanmar incoming list, review without sending, cancellation, confirmation, and return to remaining parcels');
+    } finally {
+        await receiver.close();
+    }
     assert.deepEqual(errors, []);
     console.log('PASS: manual flight-time editing, unrestricted future-date handover, distinct parcels, private photo, full manifest and bilingual responsive trip details');
 } catch (error) {

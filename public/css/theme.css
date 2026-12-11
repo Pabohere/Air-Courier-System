@@ -1070,6 +1070,44 @@ html[data-navigation-pending]::after { content: ""; position: fixed; z-index: 99
 .flight-schedule { padding:18px 20px; margin-block:18px; border:1px solid var(--line); border-radius:10px; background:var(--tint); white-space:normal; }
 .flight-schedule p { margin:8px 0; }
 .flight-schedule-compact { margin:8px 0; padding:10px; font-size:16px; max-width:380px; }
+.incoming-parcels > p:first-child { margin-top: 0; }
+.incoming-parcel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding-block: 18px;
+    border-top: 1px solid var(--line);
+}
+.incoming-parcel h3 { margin: 0 0 8px; }
+.incoming-parcel > div { min-width: 0; }
+.incoming-parcel .mono, .arrival-facts dd { overflow-wrap: anywhere; }
+.arrival-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin: 0;
+}
+.arrival-facts > div { min-width: 0; max-width: 100%; }
+.arrival-facts dt { color: var(--muted); }
+.arrival-facts dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; }
+.incoming-parcel-action { display: grid; justify-items: start; gap: 8px; }
+.incoming-parcel-action strong { color: var(--muted); }
+.arrival-review { background: var(--amber-soft); border-inline-start: 4px solid var(--amber-ink); }
+.arrival-review--complete { background: var(--mint-soft); border-color: var(--mint-ink); }
+.arrival-review h2 { margin-top: 0; }
+.arrival-form { display: grid; justify-items: start; gap: 12px; }
+.arrival-form label { width: min(100%, 420px); }
+.incoming-parcels .incoming-parcel-action .button, .arrival-review .arrival-form .button {
+    min-height: 58px;
+    white-space: normal;
+    text-align: center;
+}
+@media (max-width: 700px) {
+    .incoming-parcel { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .incoming-parcel-action .button, .arrival-form .button { width: 100%; }
+}
 .dispatch-steps {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

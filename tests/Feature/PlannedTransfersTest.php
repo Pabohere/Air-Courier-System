@@ -36,7 +36,10 @@ class PlannedTransfersTest extends TestCase
             $this->actingAs($sender)->post(route('dispatches.store'), ['quick_action' => 'draft', 'carrier_name' => 'Weekly carrier '.$code, 'flight' => 'TEST'.$code, 'flight_departure_at' => '2026-10-18T15:00', 'shipments' => [$parcel->id]])->assertSessionHasNoErrors();
             $this->assertTrue($parcel->fresh()->in_storage);
             $this->assertNull($parcel->fresh()->arrived_at);
-            $this->actingAs($receiver)->get(route('branches.index', ['tab' => 'incoming']))->assertOk()->assertViewHas('incoming', fn ($rows) => $rows->contains('id', $parcel->id))->assertSee('Planned / Awaiting carrier handover')->assertDontSee('Due at '.$destination->code.' branch')->assertDontSee('Arrived at '.$destination->code.' branch');
+            $this->actingAs($receiver)->get(route('branches.index', ['tab' => 'incoming']))->assertOk()->assertViewHas('incoming', fn ($rows) => $rows->contains('id', $parcel->id))->assertSee('Sending branch has not handed over this parcel yet')->assertDontSee('Due at '.$destination->code.' branch')->assertDontSee('Arrived at '.$destination->code.' branch');
+            $this->get(route('shipments.show', ['shipment' => $parcel, 'task' => 'arrival']))->assertOk()
+                ->assertSee('Sending branch has not handed over this parcel yet')
+                ->assertDontSee(route('shipments.receive', $parcel));
             $this->get(route('dashboard'))->assertOk()->assertViewHas('incoming', 1);
             $this->get(route('dispatches.index'))->assertOk()->assertViewHas('weekly', fn ($rows) => $rows->contains('id', $parcel->fresh()->dispatch_id))->assertSee('Weekly carrier '.$code)->assertSee('TEST'.$code);
             $this->travelTo(Carbon::parse('2026-10-18 16:00', $origin->timezone));

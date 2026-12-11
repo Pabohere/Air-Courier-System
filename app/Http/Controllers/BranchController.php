@@ -21,8 +21,13 @@ class BranchController extends Controller
         $branch = Branch::findOrFail($id);
         $search = trim($data['q'] ?? '');
         $parcels = Shipment::query()->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->where('tracking_number', 'like', '%'.$search.'%')->orWhere('recipient_name', 'like', '%'.$search.'%')->orWhere('recipient_phone', 'like', '%'.$search.'%')->orWhereHas('customer', fn ($customers) => $customers->where('name', 'like', '%'.$search.'%')->orWhere('phone', 'like', '%'.$search.'%'))));
-        $outgoing = (clone $parcels)->with(['originBranch', 'destinationBranch', 'dispatch'])->where('origin_branch_id', $id)->where('current_branch_id', $id)->where('in_storage', true)->whereNotIn('status', ['Collected', 'Cancelled'])->latest('id')->paginate(12, ['*'], 'outgoing')->withQueryString();
         $incoming = (clone $parcels)->with(['originBranch', 'destinationBranch', 'dispatch'])->where('destination_branch_id', $id)->awaitingArrival()->latest('id')->paginate(12, ['*'], 'incoming')->withQueryString();
+
+        if (($data['tab'] ?? null) === 'incoming') {
+            return view('branches.incoming', compact('branch', 'incoming', 'search'));
+        }
+
+        $outgoing = (clone $parcels)->with(['originBranch', 'destinationBranch', 'dispatch'])->where('origin_branch_id', $id)->where('current_branch_id', $id)->where('in_storage', true)->whereNotIn('status', ['Collected', 'Cancelled'])->latest('id')->paginate(12, ['*'], 'outgoing')->withQueryString();
         $stored = (clone $parcels)->with(['originBranch', 'destinationBranch', 'dispatch'])->where('current_branch_id', $id)->where('destination_branch_id', $id)->where('in_storage', true)->whereIn('status', ['Arrived at Branch', 'Ready for Collection', 'Exception'])->latest('id')->paginate(12, ['*'], 'stored')->withQueryString();
         $collected = (clone $parcels)->with(['originBranch', 'destinationBranch', 'dispatch'])->where('destination_branch_id', $id)->where('status', 'Collected')->latest('collected_at')->limit(12)->get();
 

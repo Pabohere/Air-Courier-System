@@ -13,7 +13,7 @@
 <a class="button" href="{{ route('dispatches.index', ['shipment' => $shipment->id]) }}">{{ __('Plan a flight for this parcel') }} →</a>
 @endif
 @elseif($destinationUser && in_array($shipment->status, ['Dispatched', 'In Transit']))
-<form class="field-grid" method="post" action="{{ route('shipments.receive', $shipment) }}">@csrf<label>{{ __('Storage location') }}<input name="storage_location" value="{{ old('storage_location', 'Receiving area') }}" maxlength="100" required></label><div class="full"><button class="button">{{ __('Receive at branch') }}</button></div></form>
+<a class="button" href="{{ route('shipments.show', ['shipment' => $shipment, 'task' => 'arrival']) }}">{{ __('Review parcel before confirming arrival') }}</a>
 @elseif($destinationUser && in_array($shipment->status, ['Arrived at Branch', 'Ready for Collection']))
 <form class="field-grid" method="post" action="{{ route('shipments.collect', $shipment) }}" data-confirm="{{ __('Are you sure you are giving this parcel to the correct customer?') }}" data-review-confirm data-review-context="{{ $shipment->tracking_number }} · {{ $shipment->recipient_name }} · {{ __('Outstanding') }}: {{ \App\Services\Money::decimal($shipment->balanceCents()) }} {{ $shipment->currency }}">@csrf<input type="hidden" name="submission_key" value="{{ old('submission_key', \Illuminate\Support\Str::uuid()) }}"><label>{{ __('Collector name') }}<input name="collector_name" value="{{ old('collector_name', $shipment->recipient_name) }}" maxlength="150" required></label>
 @if($shipment->balanceCents() > 0)
