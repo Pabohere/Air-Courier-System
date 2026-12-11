@@ -28,7 +28,7 @@
 <li><strong>3. {{ __('Arrival at branch') }}</strong><p>{{ __(':arrived / :total parcels arrived at :branch', ['arrived' => $dispatch->arrived_count, 'total' => $dispatch->shipments->count(), 'branch' => $dispatch->destinationBranch?->code]) }}</p></li>
 </ol>
 @if($canHandover)
-<p class="help">{{ __('Record handover when the carrier actually receives the parcels. Any recorded flight date or time is allowed.') }}</p>
+<p class="notice">{{ __('Plan saved. Parcels are still at the shop. When the carrier takes them, press the button below.') }}</p>
 <form method="post" action="{{ route('dispatches.handover', $dispatch) }}" data-review-confirm data-review-context="{{ $dispatch->flight }} · {{ $dispatch->carrier_name }}{{ $dispatch->second_carrier_name ? ' · '.$dispatch->second_carrier_name : '' }} · {{ $dispatch->shipments->count() }} {{ __('parcels') }}" data-confirm="{{ __('Confirm physical handover? All assigned shipments will be marked Dispatched.') }}">@csrf<button class="button" @disabled($dispatch->shipments->isEmpty())>{{ __('Record handover →') }}</button></form>
 @endif
 @if($dispatch->notes)<p class="preserve section-gap">{{ $dispatch->notes }}</p>@endif

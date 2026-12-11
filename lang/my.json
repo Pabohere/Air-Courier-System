@@ -336,7 +336,7 @@
   "TO · RECIPIENT": "လက်ခံသူ",
   "Pieces": "အထုပ်အရေအတွက်",
   "Total weight": "စုစုပေါင်းအလေးချိန်",
-  "Charge": "ပို့ဆောင်ခ",
+  "Charge": "ပို့ခ",
   "· Printed": "· ပုံနှိပ်ချိန်",
   "Print manifest": "ပစ္စည်းစာရင်း ပုံနှိပ်ရန်",
   "DISPATCH MANIFEST": "ပစ္စည်းထွက်ခွာမှုစာရင်း",
@@ -857,5 +857,13 @@
   "Parcels on this flight: :count": "ဤခရီးစဉ်တွင် ပါဝင်သောပါဆယ် — :count ခု",
   "Showing :shown of :total parcels. Open the flight for the complete list.": "ပါဆယ် :total ခုအနက် :shown ခုကို ပြထားပါသည်။ စာရင်းအပြည့်အစုံအတွက် ခရီးစဉ်ကို ဖွင့်ပါ။",
   "View flight and all parcels": "ခရီးစဉ်နှင့် ပါဆယ်အားလုံး ကြည့်ရန်",
-  "No flight records match these filters.": "ရှာထားသောအချက်များနှင့် ကိုက်ညီသည့် ခရီးစဉ်မှတ်တမ်း မတွေ့ပါ။"
+  "No flight records match these filters.": "ရှာထားသောအချက်များနှင့် ကိုက်ညီသည့် ခရီးစဉ်မှတ်တမ်း မတွေ့ပါ။",
+  "Search by name, phone number or parcel number, then open the matching parcel.": "အမည်၊ ဖုန်းနံပါတ် သို့မဟုတ် ပါဆယ်နံပါတ်ဖြင့် ရှာပြီး ပါဆယ်ကို ဖွင့်ပါ။",
+  "Name, phone or parcel number": "အမည်၊ ဖုန်းနံပါတ် သို့မဟုတ် ပါဆယ်နံပါတ်",
+  "Showing all parcels": "ပါဆယ်အားလုံး ပြထားသည်",
+  "Showing parcels with a balance": "ကျန်ငွေရှိသော ပါဆယ်များ",
+  "Show unpaid parcels": "ကျန်ငွေရှိသော ပါဆယ်များ ပြရန်",
+  "Show all parcels": "ပါဆယ်အားလုံး ပြရန်",
+  "No matching parcels with a balance. Try searching or show all parcels.": "ကျန်ငွေရှိသော ပါဆယ် မတွေ့ပါ။ ထပ်ရှာပါ သို့မဟုတ် ပါဆယ်အားလုံးကို ကြည့်ပါ။",
+  "Plan saved. Parcels are still at the shop. When the carrier takes them, press the button below.": "ခရီးစဉ်သိမ်းပြီးပါပြီ။ ပါဆယ်များ ဆိုင်မှာရှိနေသေးသည်။ သယ်ယူသူထံ တကယ်လွှဲပေးပြီးမှ အောက်ပါခလုတ်ကို နှိပ်ပါ။"
 }

@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\EntryDraft;
+use App\Models\Payment;
 use App\Models\Shipment;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -96,6 +97,20 @@ class GuidedWorkspaceTest extends TestCase
         $response = $this->actingAs($staff)->get(route('shipments.show', ['shipment' => $parcel->id, 'task' => 'payment']))->assertOk();
         $this->assertSame(1, substr_count($response->getContent(), 'action="'.route('payments.store', $parcel).'"'));
         $response->assertSeeInOrder(['Receive Money', 'Record a payment', 'Details, payments and history']);
+    }
+
+    public function test_payment_list_defaults_to_unpaid_including_refunds_and_can_show_paid_parcels(): void
+    {
+        $staff = $this->staff();
+        $branch = ['origin_branch_id' => $staff->branch_id, 'destination_branch_id' => Branch::where('code', 'SG')->value('id'), 'current_branch_id' => $staff->branch_id, 'price' => '10.00'];
+        $paid = Shipment::factory()->create($branch);
+        $refunded = Shipment::factory()->create($branch);
+        Payment::factory()->create(['shipment_id' => $paid->id, 'amount' => '10.00']);
+        Payment::factory()->create(['shipment_id' => $refunded->id, 'amount' => '10.00']);
+        Payment::factory()->create(['shipment_id' => $refunded->id, 'amount' => '2.00', 'type' => 'refund']);
+        $this->actingAs($staff)->get(route('shipments.index', ['task' => 'payment']))->assertOk()
+            ->assertSee($refunded->tracking_number)->assertSee('2.00')->assertDontSee($paid->tracking_number);
+        $this->get(route('shipments.index', ['task' => 'payment', 'balance' => 'all']))->assertOk()->assertSee($paid->tracking_number)->assertSee($refunded->tracking_number);
     }
 
     public function test_company_details_can_be_saved_without_changing_locked_currency_or_weight_unit(): void
