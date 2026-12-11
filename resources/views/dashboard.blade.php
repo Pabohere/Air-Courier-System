@@ -3,8 +3,9 @@
 @section('content')
 <div class="dashboard-heading page-heading" data-side="{{ strtolower($branch->code) }}">
     <div>
-        <h1>{{ __('Home') }}</h1>
-        <p class="subtle">{{ __($branch->name) }}<span class="branch-timezone"> · {{ $branch->timezone }} · UTC{{ $branchNow->format('P') }}</span> · <time data-branch-clock data-timezone="{{ $branch->timezone }}" datetime="{{ $branchNow->toIso8601String() }}">{{ $branchNow->format('d M Y · H:i:s') }}</time></p>
+        <p class="home-branch-label">{{ __('Current working branch') }}</p>
+        <h1 id="home-active-branch">{{ __($branch->name) }}</h1>
+        <p class="subtle"><span class="branch-timezone">{{ $branch->timezone }} · UTC{{ $branchNow->format('P') }} · </span><time data-branch-clock data-timezone="{{ $branch->timezone }}" datetime="{{ $branchNow->toIso8601String() }}">{{ $branchNow->format('d M Y · H:i:s') }}</time></p>
     </div>
     @if(auth()->user()->isAdmin())
         <nav class="home-branch-picker" aria-label="{{ __('Choose branch on Home') }}">
@@ -15,35 +16,29 @@
     @endif
 </div>
 
-<nav class="home-primary-actions" aria-label="{{ __('Daily work') }}">
-    <a class="button" href="{{ route('shipments.create', ['origin_branch_id' => $branchId]) }}">{{ __('Receive a Parcel') }}</a>
-    <a class="button" href="{{ route('dispatches.index', ['origin_branch_id' => $branchId]) }}">{{ __('Send Parcels') }}</a>
-    <a class="button" href="{{ route('shipments.index') }}">{{ __('Find a Parcel') }}</a>
-    <a class="button" href="{{ route('shipments.index', ['task' => 'payment']) }}">{{ __('Receive Money') }}</a>
-</nav>
-
 <section class="dashboard-work" aria-labelledby="daily-work-title">
-    <div class="dashboard-work-heading">
-        <h2 id="daily-work-title">{{ __('Daily work') }}</h2>
-        <a href="{{ route('inventory.index', ['branch_id' => $branchId]) }}">{{ __('In storage') }} <strong>{{ $warehouse }}</strong></a>
-    </div>
-    <div class="metrics branch-operational-metrics dashboard-queues">
-        @foreach(['outgoing' => [__('To send'), $toSend, '↗'], 'incoming' => [__('To receive'), $incoming, '↙'], 'stored' => [__('To hand to customer'), $toCollect, '✓']] as $tab => [$label, $count, $icon])
-            <a class="metric queue-{{ $tab }}" href="{{ route('branches.index', ['branch_id' => $branchId, 'tab' => $tab]) }}">
-                <span class="queue-icon" aria-hidden="true">{{ $icon }}</span>
-                <span class="metric-label">{{ $label }}</span>
-                <strong class="metric-value">{{ $count }}</strong>
+    <h2 id="daily-work-title">{{ __('Daily work') }}</h2>
+    <nav class="home-primary-actions" aria-labelledby="daily-work-title">
+        @foreach([
+            [__('Receive a Parcel'), route('shipments.create', ['origin_branch_id' => $branchId]), 'receive', null],
+            [__('Send Parcels'), route('dispatches.index', ['origin_branch_id' => $branchId]), 'send', $toSend],
+            [__('To receive'), route('branches.index', ['branch_id' => $branchId, 'tab' => 'incoming']), 'daily', $incoming],
+            [__('Receive Money'), route('shipments.index', ['task' => 'payment']), 'books', null],
+            [__('Give Parcel to Customer'), route('branches.index', ['branch_id' => $branchId, 'tab' => 'stored']), 'customers', $toCollect],
+        ] as [$label, $url, $icon, $count])
+            <a class="button" href="{{ $url }}">
+                <x-workspace-icon :name="$icon" />
+                <span class="home-action-label">{{ $label }}</span>
+                @if($count !== null)
+                    <span class="home-action-count">{{ $count }}<span class="sr-only"> {{ __('parcels') }}</span></span>
+                @endif
             </a>
         @endforeach
+    </nav>
+    <div class="home-secondary-actions">
+        <a href="{{ route('shipments.index') }}">{{ __('Find a Parcel') }}</a>
+        <a href="{{ route('inventory.index', ['branch_id' => $branchId]) }}">{{ __('In storage') }} <strong>{{ $warehouse }}</strong></a>
     </div>
-    <details class="workflow-details">
-        <summary>{{ __('More') }}</summary>
-        <nav class="dashboard-task-links" aria-label="{{ __('Daily work') }}">
-            <a href="{{ route('dispatches.index', ['origin_branch_id' => $branchId]) }}">{{ __('Send Parcels') }}</a>
-            <a href="{{ route('shipments.index', ['task' => 'collection']) }}">{{ __('Give Parcel to Customer') }}</a>
-            <a href="{{ route('shipments.index', ['task' => 'payment']) }}">{{ __('Receive Money') }}</a>
-        </nav>
-    </details>
 </section>
 
 <div class="dashboard-grid">

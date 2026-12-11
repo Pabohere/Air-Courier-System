@@ -87,7 +87,7 @@ try {
     try {
         await tabletPage.goto('/');
         await tabletPage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-        for (const [width, height, columns] of [[1366, 1024, 3], [1024, 1366, 3], [820, 1180, 3]]) {
+        for (const [width, height] of [[1366, 1024], [1024, 1366], [820, 1180], [390, 844], [320, 700]]) {
             await tabletPage.setViewportSize({ width, height });
             await tabletPage.evaluate(() => document.fonts.ready);
             assert.equal(await tabletPage.locator('.sidebar').isVisible(), false);
@@ -97,7 +97,7 @@ try {
                 const header = bounds('.workspace > header');
                 const heading = bounds('.dashboard-heading');
                 const picker = bounds('.home-branch-picker');
-                const cards = [...document.querySelectorAll('.dashboard-queues .metric')];
+                const cards = [...document.querySelectorAll('.home-primary-actions > a')];
                 const labels = [...document.querySelectorAll('.mobile-nav .workspace-link-label')];
                 return {
                     barHeight,
@@ -108,22 +108,50 @@ try {
                     }),
                     headingVisible: heading.top >= header.bottom && picker.bottom <= barTop,
                     balanced: Math.abs(heading.left - (innerWidth - heading.right)) < 2,
+                    linkCount: cards.length,
                     columns: cards.filter((card) => card.offsetTop === cards[0].offsetTop).length,
+                    branchNameSize: parseFloat(getComputedStyle(document.querySelector('#home-active-branch')).fontSize),
                     cardsFit: cards.every((card) => {
-                        const label = card.querySelector('.metric-label').getBoundingClientRect();
-                        const count = card.querySelector('.metric-value').getBoundingClientRect();
+                        const label = card.querySelector('.home-action-label').getBoundingClientRect();
+                        const count = card.querySelector('.home-action-count')?.getBoundingClientRect();
                         const bounds = card.getBoundingClientRect();
-                        return label.bottom <= bounds.bottom && count.right <= bounds.right && label.right <= count.left;
+                        return bounds.height >= 68 && bounds.height <= 140 && label.bottom <= bounds.bottom && label.right <= bounds.right
+                            && (!count || (count.right <= bounds.right && label.right <= count.left));
                     }),
                     scrollWidth: document.documentElement.scrollWidth,
                 };
             });
             assert.ok(layout.barHeight > 0 && layout.barHeight <= 100, `Compact tab bar at ${width}px`);
-            assert.deepEqual(layout.labelLines, [1, 1, 1, 1, 1], `Single-line tab labels at ${width}px`);
+            if (width >= 820) {
+                assert.deepEqual(layout.labelLines, [1, 1, 1, 1, 1], `Single-line tab labels at ${width}px`);
+            }
             assert.ok(layout.headingVisible && layout.balanced, `Home heading and branch switcher fit at ${width}px`);
-            assert.equal(layout.columns, columns);
-            assert.ok(layout.cardsFit, `Queue labels and counts fit at ${width}px`);
+            assert.equal(layout.linkCount, 5, `Five Home actions at ${width}px`);
+            assert.ok(layout.branchNameSize >= 30, `Large active branch name at ${width}px`);
+            if (width <= 390) assert.equal(layout.columns, 1);
+            assert.ok(layout.cardsFit, `Large actions with room for labels and counts at ${width}px`);
             assert.ok(layout.scrollWidth <= width, `No horizontal page overflow at ${width}px`);
+        }
+        await tabletPage.setViewportSize({ width: 390, height: 844 });
+        for (const locale of ['my', 'en']) {
+            await tabletPage.locator('[data-mobile-menu-open]').tap();
+            await tabletPage.locator(`.mobile-menu [name="locale"][value="${locale}"]`).tap();
+            await tabletPage.waitForFunction((language) => document.documentElement.lang === language, locale);
+            if (locale === 'my') {
+                assert.match(await tabletPage.locator('#home-active-branch').innerText(), /ရန်ကုန်ဆိုင်ခွဲ|စင်ကာပူဆိုင်ခွဲ/);
+                const actions = tabletPage.locator('.home-primary-actions > a');
+                assert.deepEqual(await actions.locator('.home-action-label').allTextContents(), [
+                    'ပါဆယ်အသစ် လက်ခံရန်',
+                    'ပါဆယ်ပို့ရန်',
+                    'တစ်ဖက်ဆိုင်ခွဲမှ လက်ခံရန်',
+                    'ငွေလက်ခံရန်',
+                    'လာထုတ်သူကို ပါဆယ်ပေးရန်',
+                ]);
+                assert.ok(await actions.evaluateAll((links) => links.every((link) => {
+                    const { height } = link.getBoundingClientRect();
+                    return height >= 68 && height <= 140;
+                })));
+            }
         }
         await tabletPage.setViewportSize({ width: 1366, height: 1024 });
         await tabletPage.locator('[data-mobile-search]').tap();

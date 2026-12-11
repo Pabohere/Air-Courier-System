@@ -747,26 +747,67 @@ html[data-navigation-pending]::after { content: ""; position: fixed; z-index: 99
     tbody td:first-child, tbody td:last-child { border-left: 0; border-right: 0; border-radius: 0; }
     .badge { padding: 4px 7px; border-radius: 5px; font-size: 11px; line-height: 1.5; }
     .branch-route-tag { gap: 5px; font-size: 11px; }
-    .dashboard-heading { align-items: center; flex-wrap: wrap; margin-bottom: 24px; }
-    .dashboard-heading h1 { margin: 0; }
-    .dashboard-heading .subtle { font-size: 12px; margin: 3px 0 0; }
+    .dashboard-heading {
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px 24px;
+        margin-bottom: 24px;
+        padding: clamp(16px, 3vw, 28px);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--blue-soft);
+    }
+    .dashboard-heading .home-branch-label { margin: 0; color: var(--blue-ink); font-weight: 700; }
+    #home-active-branch { margin: 0; color: var(--ink); font-size: clamp(30px, 4vw, 44px); }
+    .dashboard-heading .subtle { margin: 4px 0 0; font-size: 14px; }
     .dashboard-heading .home-branch-picker { margin: 0; background: var(--card); }
-    .dashboard-heading .home-branch-picker a { padding: 8px 12px; border-radius: 7px; }
-    .dashboard-heading .home-branch-picker a span { font-size: 12px; }
-    .dashboard-heading > .button { flex-shrink: 0; min-height: 44px; }
-    .dashboard-work-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
-    .dashboard-work-heading h2 { margin: 0; }
-    .dashboard-work-heading a { font-weight: 600; }
-    .dashboard-work .workflow-details { margin: 0 0 22px; }
-    .dashboard-task-links { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 0 16px 12px; }
-    .dashboard-task-links a { font-size: 15px; font-weight: 600; }
-    .dashboard-queues { margin: 10px 0 22px; gap: 12px; }
-    .dashboard-queues .metric { display: flex; align-items: center; gap: 10px; padding: 14px; }
-    .dashboard-queues .metric-label { flex: 1; margin: 0; font-size: 13px; }
-    .dashboard-queues .metric-value { font-size: 26px; line-height: 1.2; }
-    .queue-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0; background: var(--blue-soft); color: var(--blue-ink); font-size: 20px; }
-    .queue-incoming .queue-icon { background: var(--amber-soft); color: var(--amber-ink); }
-    .queue-stored .queue-icon { background: var(--royal-soft); color: var(--royal-ink); }
+    .dashboard-heading .home-branch-picker a {
+        min-height: 48px;
+        padding: 8px 12px;
+        border-radius: 7px;
+    }
+    .dashboard-heading .home-branch-picker a span { font-size: 15px; }
+    .dashboard-work { margin-bottom: 24px; }
+    .dashboard-work h2 { margin: 0 0 12px; }
+    .home-primary-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 12px;
+    }
+    .dashboard-work .home-primary-actions .button {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+        min-height: 68px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        font-size: 18px;
+        line-height: 1.65;
+        text-align: start;
+        white-space: normal;
+    }
+    .home-primary-actions .workspace-icon {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        color: inherit;
+    }
+    .home-primary-actions :is(.home-action-label, .home-action-count) {
+        width: auto;
+        font: inherit;
+    }
+    .home-action-label { min-width: 0; overflow-wrap: anywhere; }
+    .home-action-count {
+        border: 1px solid currentColor;
+        border-radius: 6px;
+        padding: 0 7px;
+        font-variant-numeric: tabular-nums;
+    }
+    .home-secondary-actions { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; }
+    .home-secondary-actions a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
     .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .dashboard-grid .card { margin: 0; }
     .dashboard-recent .card-head { align-items: center; gap: 12px; }
@@ -798,11 +839,11 @@ html[data-navigation-pending]::after { content: ""; position: fixed; z-index: 99
     header .user { grid-row: 1; grid-column: 2; }
 }
 @media screen and (max-width: 780px) {
-    .dashboard-heading { align-items: stretch; gap: 10px; margin-bottom: 20px; }
-    .dashboard-heading .home-branch-picker { align-self: flex-start; }
-    .dashboard-heading .home-branch-picker a { min-height: 44px; }
-    .dashboard-queues { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 18px; }
-    .dashboard-queues .metric { padding: 10px 14px; }
+    .dashboard-heading { align-items: flex-start; gap: 10px; margin-bottom: 14px; padding: 12px; }
+    .dashboard-heading .home-branch-picker { width: 100%; }
+    .dashboard-heading .home-branch-picker a { flex: 1; padding: 6px 8px; text-align: center; }
+    .dashboard-heading .home-branch-picker a strong { display: none; }
+    .home-primary-actions { gap: 8px; }
     .dashboard-grid { gap: 16px; }
     .dashboard-recent .table-wrap { padding-inline: 12px; }
 }

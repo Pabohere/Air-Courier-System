@@ -32,6 +32,14 @@ class BranchDashboardTest extends TestCase
                 ->assertSee('Home')->assertSee($branch->timezone)->assertSessionHas('dashboard_branch_code', $branch->code)->assertSee('name="branch_id" value="'.$branch->id.'"', false)
                 ->assertSee(route('reports.index', ['branch_id' => $branch->id, 'currency' => $currency]))
                 ->assertSee('home-branch-picker', false)
+                ->assertSee('<h1 id="home-active-branch">'.$branch->name.'</h1>', false)
+                ->assertSeeInOrder([
+                    'href="'.e(route('shipments.create', ['origin_branch_id' => $branch->id])).'"',
+                    'href="'.e(route('dispatches.index', ['origin_branch_id' => $branch->id])).'"',
+                    'href="'.e(route('branches.index', ['branch_id' => $branch->id, 'tab' => 'incoming'])).'"',
+                    'href="'.e(route('shipments.index', ['task' => 'payment'])).'"',
+                    'href="'.e(route('branches.index', ['branch_id' => $branch->id, 'tab' => 'stored'])).'"',
+                ], false)
                 ->assertSee('href="'.route('dashboard', ['branch_id' => Branch::where('code', 'YGN')->value('id')]).'"', false)
                 ->assertSee('href="'.route('dashboard', ['branch_id' => Branch::where('code', 'SG')->value('id')]).'"', false)
                 ->assertDontSee('href="'.route('dashboard.branch', ['side' => 'ygn']).'"', false)
@@ -140,6 +148,8 @@ class BranchDashboardTest extends TestCase
         Shipment::factory()->create(['origin_branch_id' => $sg->id, 'destination_branch_id' => Branch::where('code', 'YGN')->value('id'), 'currency' => 'SGD', 'shipment_date' => '2026-10-16', 'price' => '23.00']);
         $this->actingAs(User::factory()->admin()->create())->withSession(['locale' => 'my'])
             ->get(route('dashboard', ['branch_id' => $sg->id]))->assertOk()->assertSee('ပင်မ')
+            ->assertSee('လက်ရှိသုံးနေသော ဆိုင်ခွဲ')
+            ->assertSee('<h1 id="home-active-branch">စင်ကာပူဆိုင်ခွဲ</h1>', false)
             ->assertViewHas('report', fn ($report) => $report['charges'] === 2300);
     }
 
