@@ -33,6 +33,9 @@ class DispatchCarrierTest extends TestCase
         $this->get(route('dispatches.manifest', $dispatch))->assertOk()->assertSee('Second carrier');
         $this->post(route('dispatches.handover', $dispatch))->assertSessionHasNoErrors();
         $this->assertSame(2, (int) $second->fresh()->carrier_position);
+        $destinationStaff = User::factory()->create(['branch_id' => $second->destination_branch_id]);
+        $this->actingAs($destinationStaff)->get(route('branches.index', ['tab' => 'incoming', 'q' => $second->tracking_number]))
+            ->assertOk()->assertSee('Second carrier')->assertDontSee('First carrier');
     }
 
     public function test_second_carrier_is_required_when_a_parcel_is_assigned_to_them(): void
