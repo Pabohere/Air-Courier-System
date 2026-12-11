@@ -84,6 +84,7 @@
 </td>
 <td class="mono">
 {{ $shipment->tracking_number }}
+<small>{{ __('Carrier') }}: {{ (int) $shipment->carrier_position === 2 ? $dispatch->second_carrier_name : ($dispatch->carrier_name ?: __('Carrier not recorded')) }}</small>
 </td>
 <td>
 {{ $shipment->sender['name'] }}<small>{{ $shipment->recipient_name }}</small>

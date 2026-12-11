@@ -27,7 +27,7 @@
 <span class="badge">{{ $ready->count() }} {{ __('parcels available') }}</span>
 </div>
 <div class="card-body">
-<form class="guided-form" data-guided-form data-server-errors="{{ json_encode($errors->keys()) }}" data-step-label="{{ __('Step :current of :total') }}" data-selection-required="{{ __('Choose at least one parcel to send.') }}" method="post" action="{{ route('dispatches.store') }}">
+<form class="guided-form" data-guided-form data-carrier-label="{{ __('Person carrying this parcel') }}" data-server-errors="{{ json_encode($errors->keys()) }}" data-step-label="{{ __('Step :current of :total') }}" data-selection-required="{{ __('Choose at least one parcel to send.') }}" method="post" action="{{ route('dispatches.store') }}">
 <x-workflow-progress :steps="[__('Flight details'), __('Choose Parcels'), __('Review Flight Plan')]" />
 @csrf<input type="hidden" name="draft_revision" value="{{ old('draft_revision', $draft?->revision ?? 0) }}">
 <input type="hidden" name="draft_id" value="{{ old('draft_id', $draft?->key ?? \Illuminate\Support\Str::uuid()) }}">
@@ -35,7 +35,9 @@
 <p>{{ __('Origin branch') }}: <strong>{{ $originBranch->code }}</strong> · {{ $originBranch->timezone }}</p>
 <div>
 <section data-step data-step-title="{{ __('Flight details') }}"><h2 tabindex="-1">1. {{ __('Flight details') }}</h2><p>{{ __('Enter who will carry the parcels and when the flight leaves.') }}</p><div class="field-grid">
+<label class="full">{{ __('Saved carrier') }}<select name="carrier_id" id="saved-carrier"><option value="">{{ __('Enter a name below') }}</option>@foreach($carriers as $carrier)<option value="{{ $carrier->id }}" data-carrier-name="{{ $carrier->name }}" @selected(old('carrier_id') == $carrier->id)>{{ $carrier->name }} · {{ $carrier->phone }}</option>@endforeach</select><a href="{{ route('carriers.index') }}">{{ __('Manage carriers') }}</a></label>
 <label class="full">{{ __('Carrier name (person carrying the parcels)') }}<input name="carrier_name" data-review-label="{{ __('Carrier name (person carrying the parcels)') }}" value="{{ old('carrier_name') }}" maxlength="150" required><span class="help">{{ __('Enter the person’s name separately from the airline or courier company.') }}</span></label>
+<label class="full">{{ __('Second carrier (optional)') }}<select name="second_carrier_id" data-review-label="{{ __('Second carrier') }}"><option value="">{{ __('No second carrier') }}</option>@foreach($carriers as $carrier)<option value="{{ $carrier->id }}" @selected(old('second_carrier_id') == $carrier->id)>{{ $carrier->name }} · {{ $carrier->phone }}</option>@endforeach</select></label>
 <label>{{ __('Flight details') }}<input name="flight" data-review-label="{{ __('Flight details') }}" value="{{ old('flight') }}" maxlength="100" required></label>
 <label>{{ __('Recorded flight departure') }} ({{ $originBranch->timezone }})<input type="datetime-local" name="flight_departure_at" data-review-label="{{ __('Flight departure (origin branch local time)') }}" value="{{ old('flight_departure_at') }}" required></label>
 <x-flight-input-status :timezone="$originBranch->timezone" />
@@ -49,6 +51,7 @@
 <div class="parcel-option" data-parcel-option>
 <label class="parcel-pick"><input type="checkbox" name="shipments[]" value="{{ $shipment->id }}" @checked(in_array($shipment->id,old('shipments',request('shipment') ? [request('shipment')] : [])))><span><strong>{{ __('Include this parcel') }} · {{ $shipment->description }}</strong><span>{{ $shipment->sender['name'] }} → {{ $shipment->recipient_name }}</span></span></label>
 <x-parcel-summary :shipment="$shipment" compact />
+<label>{{ __('Person carrying this parcel') }}<select name="parcel_carriers[{{ $shipment->id }}]"><option value="1" @selected(old('parcel_carriers.'.$shipment->id, '1') == '1')>{{ __('First carrier') }}</option><option value="2" @selected(old('parcel_carriers.'.$shipment->id) == '2')>{{ __('Second carrier') }}</option></select></label>
 </div>
 @empty
 <div class="empty">
@@ -142,4 +145,14 @@
 <x-pagination :paginator="$dispatches" />
 </div>
 </details>
+<script>
+document.getElementById('saved-carrier').addEventListener('change', function () {
+    const name = this.selectedOptions[0].dataset.carrierName;
+    if (name) document.querySelector('input[name="carrier_name"]').value = name;
+});
+document.querySelector('input[name="carrier_name"]').addEventListener('input', function () {
+    const select = document.getElementById('saved-carrier');
+    if (select.selectedOptions[0].dataset.carrierName !== this.value) select.value = '';
+});
+</script>
 @endsection

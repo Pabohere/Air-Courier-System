@@ -255,10 +255,10 @@ class CourierService
                 }
                 $route['flight_departure_at'] = $departure->setTimezone(config('app.timezone'));
             }
-            $dispatch = Dispatch::create(collect($data)->only(['carrier_name', 'partner', 'dispatch_date', 'flight', 'notes'])->all() + $route + ['reference' => 'DSP-'.strtoupper(Str::random(10)), 'created_by' => $user->id]);
+            $dispatch = Dispatch::create(collect($data)->only(['carrier_id', 'carrier_name', 'second_carrier_id', 'second_carrier_name', 'partner', 'dispatch_date', 'flight', 'notes'])->all() + $route + ['reference' => 'DSP-'.strtoupper(Str::random(10)), 'created_by' => $user->id]);
             foreach ($shipments as $s) {
                 $before = $s->toArray();
-                $s->update(['dispatch_id' => $dispatch->id, 'updated_by' => $user->id]);
+                $s->forceFill(['dispatch_id' => $dispatch->id, 'carrier_position' => (int) ($data['parcel_carriers'][$s->id] ?? 1), 'updated_by' => $user->id])->save();
                 $this->audit($user, 'dispatch.assigned', $s, $before);
             }
             $this->audit($user, 'dispatch.created', $dispatch);
@@ -315,7 +315,7 @@ class CourierService
             foreach ($shipments as $s) {
                 $old = $s->toArray();
                 if ($s->origin_branch_id) {
-                    app(InventoryService::class)->release($s, $user, 'Dispatched', $locked->reference.' · '.$locked->carrier_name.' · '.$locked->flight);
+                    app(InventoryService::class)->release($s, $user, 'Dispatched', $locked->reference.' · '.($s->carrier_position === 2 ? $locked->second_carrier_name : $locked->carrier_name).' · '.$locked->flight);
                     $s->refresh();
                 }
                 $s->update(['status' => 'Dispatched', 'current_branch_id' => null, 'updated_by' => $user->id]);
@@ -338,7 +338,7 @@ class CourierService
                 throw ValidationException::withMessages(['dispatch' => __('Only shipments in this draft dispatch can be removed.')]);
             }
             $before = $s->toArray();
-            $s->update(['dispatch_id' => null, 'updated_by' => $user->id]);
+            $s->forceFill(['dispatch_id' => null, 'carrier_position' => null, 'updated_by' => $user->id])->save();
             $this->audit($user, 'dispatch.unassigned', $s, $before);
         }, 3);
     }

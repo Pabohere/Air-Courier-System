@@ -13,8 +13,14 @@
             @endforeach
         </nav>
     @endif
-    <a class="button" href="{{ route('shipments.create', ['origin_branch_id' => $branchId]) }}">{{ __('＋ New shipment') }}</a>
 </div>
+
+<nav class="home-primary-actions" aria-label="{{ __('Daily work') }}">
+    <a class="button" href="{{ route('shipments.create', ['origin_branch_id' => $branchId]) }}">{{ __('Receive a Parcel') }}</a>
+    <a class="button" href="{{ route('dispatches.index', ['origin_branch_id' => $branchId]) }}">{{ __('Send Parcels') }}</a>
+    <a class="button" href="{{ route('shipments.index') }}">{{ __('Find a Parcel') }}</a>
+    <a class="button" href="{{ route('shipments.index', ['task' => 'payment']) }}">{{ __('Receive Money') }}</a>
+</nav>
 
 <section class="dashboard-work" aria-labelledby="daily-work-title">
     <div class="dashboard-work-heading">

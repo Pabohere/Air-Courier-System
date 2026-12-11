@@ -7,11 +7,16 @@
 <h1 class="mono" style="font-size:24px">
 {{ $shipment->tracking_number }}
 </h1>
-@php($displayTimezone = auth()->user()->branch?->timezone ?? $shipment->originBranch?->timezone ?? config('app.timezone'))
+@php
+    $displayTimezone = auth()->user()->branch?->timezone ?? $shipment->originBranch?->timezone ?? config('app.timezone');
+@endphp
 <p class="subtle">{{ __('Booked by') }} {{ $shipment->creator->name }} · {{ $shipment->created_at->copy()->timezone($displayTimezone)->locale(app()->getLocale())->translatedFormat('d M Y, H:i') }} ({{ $displayTimezone }})</p>
 </div>
 <div class="actions">
 <x-parcel-stage :shipment="$shipment" /><a class="button secondary" href="{{ route('shipments.receipt',$shipment) }}" target="_blank" rel="noopener">{{ __('Print receipt / label ↗') }}</a>
+@unless(request('task') === 'payment')
+<a class="button" href="{{ route('shipments.show', ['shipment' => $shipment, 'task' => 'payment']) }}">{{ __('Receive Money') }}</a>
+@endunless
 </div>
 </div>
 
@@ -126,7 +131,7 @@
 </dt>
 <dd>
 <a href="{{ route('dispatches.show',$shipment->dispatch) }}">{{ $shipment->dispatch->reference }}</a>
-<small>{{ __('Carrier') }}: {{ $shipment->dispatch->carrier_name ?: __('Carrier not recorded') }}</small>
+<small>{{ __('Carrier') }}: {{ (int) $shipment->carrier_position === 2 ? $shipment->dispatch->second_carrier_name : ($shipment->dispatch->carrier_name ?: __('Carrier not recorded')) }}</small>
 <small>{{ __('Flight details') }}: {{ $shipment->dispatch->flight ?: '—' }} · <x-branch-route :record="$shipment->dispatch" /></small>
 </dd>
 </div>
@@ -300,7 +305,17 @@
 <ul class="timeline">
 @foreach($shipment->events->reverse() as $event)
 <li>
-<strong>{{ __($event->status) }}</strong><p>{{ __($event->notes ?? '') }}</p><small>{{ \Carbon\CarbonImmutable::parse($event->created_at, 'UTC')->timezone($displayTimezone)->locale(app()->getLocale())->translatedFormat('d M Y, H:i') }} ({{ $displayTimezone }}) · {{ $event->staff->name }}</small>
+@php
+    $eventNotes = $event->notes ?? '';
+    if (preg_match('/^Handed over: (DSP-[A-Z0-9]+)$/', $eventNotes, $matches)) {
+        $eventNotes = __('Handed over: :reference', ['reference' => $matches[1]]);
+    } elseif (preg_match('/^Parcel accepted at (YGN|SG); manual price and currency saved\.$/', $eventNotes, $matches)) {
+        $eventNotes = __('Parcel accepted at :branch; manual price and currency saved.', ['branch' => $matches[1]]);
+    } else {
+        $eventNotes = __($eventNotes);
+    }
+@endphp
+<strong>{{ __($event->status) }}</strong><p>{{ $eventNotes }}</p><small>{{ \Carbon\CarbonImmutable::parse($event->created_at, 'UTC')->timezone($displayTimezone)->locale(app()->getLocale())->translatedFormat('d M Y, H:i') }} ({{ $displayTimezone }}) · {{ $event->staff->name }}</small>
 </li>
 @endforeach
 </ul>

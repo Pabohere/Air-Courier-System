@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\Branch;
+use App\Models\Carrier;
 use App\Models\Dispatch;
 use App\Models\Shipment;
 use App\Models\User;
@@ -15,6 +16,32 @@ use Tests\TestCase;
 class DispatchCarrierTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_two_carriers_are_assigned_to_individual_parcels_and_preserved(): void
+    {
+        $first = $this->readyParcel('YGN');
+        $second = $this->readyParcel('YGN');
+        $carriers = Carrier::insertGetId(['name' => 'First carrier', 'phone' => '111', 'created_at' => now(), 'updated_at' => now()]);
+        $other = Carrier::insertGetId(['name' => 'Second carrier', 'phone' => '222', 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs(User::factory()->create(['branch_id' => $first->origin_branch_id]));
+        $data = array_replace($this->payload($first), ['carrier_id' => $carriers, 'second_carrier_id' => $other, 'shipments' => [$first->id, $second->id], 'parcel_carriers' => [$first->id => '1', $second->id => '2']]);
+        $this->post(route('dispatches.store'), $data)->assertSessionHasNoErrors();
+        $dispatch = Dispatch::latest('id')->firstOrFail();
+        $this->assertSame(1, (int) $first->fresh()->carrier_position);
+        $this->assertSame(2, (int) $second->fresh()->carrier_position);
+        $this->get(route('dispatches.show', $dispatch))->assertOk()->assertSee('First carrier')->assertSee('Second carrier');
+        $this->get(route('dispatches.manifest', $dispatch))->assertOk()->assertSee('Second carrier');
+        $this->post(route('dispatches.handover', $dispatch))->assertSessionHasNoErrors();
+        $this->assertSame(2, (int) $second->fresh()->carrier_position);
+    }
+
+    public function test_second_carrier_is_required_when_a_parcel_is_assigned_to_them(): void
+    {
+        $parcel = $this->readyParcel('YGN');
+        $this->actingAs(User::factory()->create(['branch_id' => $parcel->origin_branch_id]));
+        $this->post(route('dispatches.store'), array_replace($this->payload($parcel), ['parcel_carriers' => [$parcel->id => '2']]))->assertSessionHasErrors('second_carrier_id');
+        $this->assertNull($parcel->fresh()->dispatch_id);
+    }
 
     protected function setUp(): void
     {

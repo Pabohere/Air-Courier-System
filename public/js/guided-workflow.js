@@ -37,6 +37,14 @@
                     if (preview) {
                         const copy = preview.cloneNode(true);
                         copy.querySelectorAll('[data-parcel-extra]').forEach((details) => { details.open = true; });
+                        const assignment = field.closest('[data-parcel-option]')?.querySelector('select[name^="parcel_carriers"]');
+                        if (assignment) {
+                            const second = form.querySelector('[name="second_carrier_id"]');
+                            const name = assignment.value === '2' ? (second?.value ? second.selectedOptions[0].textContent.trim() : '') : form.querySelector('[name="carrier_name"]')?.value.trim();
+                            const line = document.createElement('p');
+                            line.textContent = `${form.dataset.carrierLabel}: ${name || assignment.selectedOptions[0].textContent.trim()}`;
+                            copy.append(line);
+                        }
                         target.append(copy);
                     }
                 });

@@ -7,7 +7,7 @@
     $canHandover = !$dispatch->handed_over_at && (!$dispatch->origin_branch_id || \App\Services\BranchAccess::canOperate(auth()->user(), $dispatch->origin_branch_id));
 @endphp
 <a class="back-home" href="{{ route('dispatches.records') }}">← {{ __('Flight records') }}</a>
-<div class="page-heading"><div><p class="eyebrow">{{ __('Flight plan') }}</p><h1>{{ $dispatch->flight ?: $dispatch->reference }}</h1><p>{{ __('Carrier') }}: <strong>{{ $dispatch->carrier_name ?: __('Carrier not recorded') }}</strong> · {{ $dispatch->partner }}</p><p class="subtle">{{ $dispatch->reference }}</p><x-branch-route :record="$dispatch" /></div><a class="button secondary" target="_blank" rel="noopener" href="{{ route('dispatches.manifest', $dispatch) }}">{{ __('Print manifest ↗') }}</a></div>
+<div class="page-heading"><div><p class="eyebrow">{{ __('Flight plan') }}</p><h1>{{ $dispatch->flight ?: $dispatch->reference }}</h1><p>{{ __('Carrier') }}: <strong>{{ $dispatch->carrier_name ?: __('Carrier not recorded') }}@if($dispatch->second_carrier_name) · {{ $dispatch->second_carrier_name }}@endif</strong> · {{ $dispatch->partner }}</p><p class="subtle">{{ $dispatch->reference }}</p><x-branch-route :record="$dispatch" /></div><a class="button secondary" target="_blank" rel="noopener" href="{{ route('dispatches.manifest', $dispatch) }}">{{ __('Print manifest ↗') }}</a></div>
 <section class="card"><div class="card-head"><h2>{{ __('Flight time and parcel handover') }}</h2></div><div class="card-body">
 <x-flight-schedule :departure="$dispatch->flight_departure_at" :timezone="$timezone" />
 @if($canEditFlightTime)
@@ -29,7 +29,7 @@
 </ol>
 @if($canHandover)
 <p class="help">{{ __('Record handover when the carrier actually receives the parcels. Any recorded flight date or time is allowed.') }}</p>
-<form method="post" action="{{ route('dispatches.handover', $dispatch) }}" data-review-confirm data-review-context="{{ $dispatch->flight }} · {{ $dispatch->carrier_name }} · {{ $dispatch->shipments->count() }} {{ __('parcels') }}" data-confirm="{{ __('Confirm physical handover? All assigned shipments will be marked Dispatched.') }}">@csrf<button class="button" @disabled($dispatch->shipments->isEmpty())>{{ __('Record handover →') }}</button></form>
+<form method="post" action="{{ route('dispatches.handover', $dispatch) }}" data-review-confirm data-review-context="{{ $dispatch->flight }} · {{ $dispatch->carrier_name }}{{ $dispatch->second_carrier_name ? ' · '.$dispatch->second_carrier_name : '' }} · {{ $dispatch->shipments->count() }} {{ __('parcels') }}" data-confirm="{{ __('Confirm physical handover? All assigned shipments will be marked Dispatched.') }}">@csrf<button class="button" @disabled($dispatch->shipments->isEmpty())>{{ __('Record handover →') }}</button></form>
 @endif
 @if($dispatch->notes)<p class="preserve section-gap">{{ $dispatch->notes }}</p>@endif
 </div></section>
@@ -40,6 +40,7 @@
 <section aria-label="{{ __('Assigned parcels') }}"><h2>{{ __('Assigned parcels') }}</h2><p class="help">{{ __('Confirm arrival only after physically receiving the parcel at your branch.') }}</p>
 @forelse($dispatch->shipments as $shipment)
 <div class="flight-parcel-card"><x-parcel-summary :shipment="$shipment" />
+<p>{{ __('Person carrying this parcel') }}: <strong>{{ (int) $shipment->carrier_position === 2 ? $dispatch->second_carrier_name : ($dispatch->carrier_name ?: __('Carrier not recorded')) }}</strong></p>
 <div class="parcel-trip-actions">
 @if($dispatch->handed_over_at && $shipment->destination_branch_id && in_array($shipment->status, ['Dispatched', 'In Transit']) && \App\Services\BranchAccess::canOperate(auth()->user(), $shipment->destination_branch_id))
 <form method="post" action="{{ route('shipments.receive', $shipment) }}">@csrf<input type="hidden" name="storage_location" value="Receiving area"><button class="button">{{ __('Receive at :branch branch', ['branch' => $shipment->destinationBranch?->code]) }}</button></form>

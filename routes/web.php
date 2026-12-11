@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BranchController;
+use App\Http\Controllers\CarrierController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DispatchController;
@@ -39,6 +40,7 @@ Route::middleware(['auth', EnsureActiveUser::class, 'auth.session'])->group(func
     Route::post('/inventory/{shipment}/return', [InventoryController::class, 'returnToSender'])->name('inventory.return');
     Route::get('/branches', [BranchController::class, 'index'])->name('branches.index');
     Route::resource('customers', CustomerController::class)->except('destroy');
+    Route::resource('carriers', CarrierController::class)->only(['index', 'store', 'show', 'update']);
     Route::resource('shipments', ShipmentController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/shipments/{shipment}/photos', [ShipmentPhotoController::class, 'store'])->name('shipments.photos.store');
     Route::get('/shipments/{shipment}/photos/{photo}', [ShipmentPhotoController::class, 'show'])->whereUuid('photo')->name('shipments.photos.show');

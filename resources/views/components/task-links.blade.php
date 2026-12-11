@@ -1,7 +1,7 @@
 @props(['secondary' => false])
 @php
     $items = $secondary
-        ? ['dispatches.records' => [__('Flight records'), 'flights'], 'inventory.index' => [__('Parcel storage'), 'storage'], 'reports.index' => [__('Bookkeeping'), 'books'], 'customers.index' => [__('Customers'), 'customers'], 'branches.index' => [__('Daily work'), 'daily']]
+        ? ['dispatches.records' => [__('Flight records'), 'flights'], 'carriers.index' => [__('Manage carriers'), 'customers'], 'inventory.index' => [__('Parcel storage'), 'storage'], 'reports.index' => [__('Bookkeeping'), 'books'], 'customers.index' => [__('Customers'), 'customers'], 'branches.index' => [__('Daily work'), 'daily']]
         : ['dashboard' => [__('Home'), 'home'], 'shipments.create' => [__('Receive a Parcel'), 'receive'], 'dispatches.index' => [__('Send Parcels'), 'send'], 'shipments.index' => [__('Find a Parcel'), 'find']];
 @endphp
 @foreach($items as $route => [$label, $icon])

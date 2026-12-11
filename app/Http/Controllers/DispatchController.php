@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\Carrier;
 use App\Models\Dispatch;
 use App\Models\EntryDraft;
 use App\Models\Shipment;
@@ -13,6 +14,7 @@ use App\Services\SimpleWorkflowService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class DispatchController extends Controller
@@ -44,7 +46,7 @@ class DispatchController extends Controller
             ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->where('carrier_name', 'like', '%'.$search.'%')->orWhere('reference', 'like', '%'.$search.'%')->orWhere('flight', 'like', '%'.$search.'%')->orWhere('partner', 'like', '%'.$search.'%')->orWhereHas('shipments', fn ($parcels) => $parcels->where('tracking_number', 'like', '%'.$search.'%'))))
             ->latest('id')->paginate(20)->withQueryString();
 
-        return view('dispatches.index', ['originBranch' => $originBranch, 'operationBranchId' => $operationBranchId, 'draft' => $draft, 'entryDrafts' => EntryDraft::openFor($request->user(), 'trip')->latest()->get(), 'weekly' => $weekly, 'weekStart' => $weekStart, 'dispatches' => $dispatches, 'ready' => Shipment::visibleTo($request->user())->with(['originBranch', 'destinationBranch', 'currentBranch', 'payments'])->whereIn('status', ['Received', 'Processing', 'Ready for Dispatch'])->where('in_storage', true)->whereColumn('current_branch_id', 'origin_branch_id')->where('origin_branch_id', $operationBranchId ?? 0)->whereNull('dispatch_id')->get()]);
+        return view('dispatches.index', ['carriers' => Carrier::orderBy('name')->get(), 'originBranch' => $originBranch, 'operationBranchId' => $operationBranchId, 'draft' => $draft, 'entryDrafts' => EntryDraft::openFor($request->user(), 'trip')->latest()->get(), 'weekly' => $weekly, 'weekStart' => $weekStart, 'dispatches' => $dispatches, 'ready' => Shipment::visibleTo($request->user())->with(['originBranch', 'destinationBranch', 'currentBranch', 'payments'])->whereIn('status', ['Received', 'Processing', 'Ready for Dispatch'])->where('in_storage', true)->whereColumn('current_branch_id', 'origin_branch_id')->where('origin_branch_id', $operationBranchId ?? 0)->whereNull('dispatch_id')->get()]);
     }
 
     public function records(Request $request): View
@@ -87,6 +89,19 @@ class DispatchController extends Controller
             $request->merge(['dispatch_date' => substr((string) $request->input('flight_departure_at'), 0, 10)]);
         }
         $data = $request->validate(['origin_branch_id' => 'nullable|integer|exists:branches,id', 'quick_action' => 'nullable|in:send,draft', 'carrier_name' => 'required|string|max:150', 'partner' => ($quick ? 'nullable' : 'required').'|string|max:150', 'dispatch_date' => 'required|date_format:Y-m-d', 'flight' => 'nullable|string|max:100', 'flight_departure_at' => 'nullable|date_format:Y-m-d\\TH:i', 'notes' => 'nullable|string|max:2000', 'shipments' => 'required|array|min:1|max:500', 'shipments.*' => 'required|integer|distinct|exists:shipments,id']);
+        $request->validate(['carrier_id' => 'nullable|integer|exists:carriers,id', 'second_carrier_id' => 'nullable|integer|exists:carriers,id|different:carrier_id', 'parcel_carriers' => 'nullable|array', 'parcel_carriers.*' => 'in:1,2']);
+        $data['carrier_id'] = $request->input('carrier_id') ?: null;
+        if ($data['carrier_id']) {
+            $data['carrier_name'] = Carrier::findOrFail($data['carrier_id'])->name;
+        }
+        $data['second_carrier_id'] = $request->input('second_carrier_id') ?: null;
+        $data['second_carrier_name'] = $data['second_carrier_id'] ? Carrier::findOrFail($data['second_carrier_id'])->name : null;
+        $data['parcel_carriers'] = $request->input('parcel_carriers', []);
+        foreach ($data['shipments'] as $parcelId) {
+            if (($data['parcel_carriers'][$parcelId] ?? '1') === '2' && ! $data['second_carrier_id']) {
+                throw ValidationException::withMessages(['second_carrier_id' => __('Select a second carrier for assigned parcels.')]);
+            }
+        }
         $data['partner'] = $data['partner'] ?? '';
         $dispatch = $drafts->complete($request, 'trip', fn () => $quick ? app(SimpleWorkflowService::class)->dispatch($data, $request->user(), $data['quick_action'] === 'send') : $service->createDispatch($data, $request->user()));
 

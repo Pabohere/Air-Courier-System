@@ -220,7 +220,13 @@ WORKER;
         file_put_contents($credentials, implode("\n", $lines)."\n");
         $restore = 'courier_restore_'.bin2hex(random_bytes(5)).'_test';
         try {
-            $dump = new Process([$binary, '--defaults-extra-file='.$credentials, '--single-transaction', '--no-tablespaces', '--set-gtid-purged=OFF', '--skip-comments', DB::getDatabaseName()]);
+            $dumpArguments = [$binary, '--defaults-extra-file='.$credentials, '--single-transaction', '--no-tablespaces'];
+            if (! str_contains(strtolower($available->getOutput()), 'mariadb')) {
+                $dumpArguments[] = '--set-gtid-purged=OFF';
+            }
+            $dumpArguments[] = '--skip-comments';
+            $dumpArguments[] = DB::getDatabaseName();
+            $dump = new Process($dumpArguments);
             $dump->mustRun();
             $source->statement('CREATE DATABASE `'.$restore.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
             config(['database.connections.mysql_restore_test' => array_replace($configuration, ['database' => $restore])]);
