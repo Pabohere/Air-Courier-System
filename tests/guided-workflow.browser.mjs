@@ -45,10 +45,15 @@ try {
  await page.goto(parcelURL+'?task=payment');
  const payment=page.locator('form[action$="/payments"]');
  await payment.locator('[name=amount]').fill('5000.00');await payment.locator('[name=cash_tendered]').fill('10000.00');
+ assert.equal(await payment.locator('[data-money-received]').innerText(),'10,000.00 MMK');
+ assert.equal(await payment.locator('[data-payment-change]').innerText(),'5,000.00 MMK');
  await payment.locator('button.button').last().click();
- await page.locator('dialog.review-dialog[open]').waitFor();assert.match(await page.locator('dialog.review-dialog[open]').textContent(),/5000.00/);
+ assert.equal(await page.locator('dialog.review-dialog[open]').count(),0);
+ await payment.locator('[name=payment_received]').check();
+ await payment.locator('button.button').last().click();
+ await page.locator('dialog.review-dialog[open]').waitFor();assert.match(await page.locator('dialog.review-dialog[open]').textContent(),/5,000.00 MMK/);
  await page.locator('dialog.review-dialog[open] button.secondary').click();assert.equal(await payment.locator('[name=amount]').inputValue(),'5000.00');
- await payment.locator('button.button').last().click();await page.locator('dialog.review-dialog[open] button:not(.secondary)').click();await page.waitForLoadState('networkidle');
+ await payment.locator('button.button').last().click();await page.getByRole('button',{name:'Confirm money received',exact:true}).click();await page.waitForLoadState('networkidle');
  assert.match(await page.locator('.notice.success').first().textContent(),/Payment recorded/);
  await page.goto('/dispatches?shipment='+new URL(parcelURL).pathname.split('/').pop());
  await visibleStep('Flight details');await page.locator('[name=carrier_name]').fill('Browser QA carrier');await page.locator('[name=flight]').fill('QA 123');

@@ -192,6 +192,7 @@
         form.removeAttribute('data-confirm');
         const dialog = document.createElement('dialog');
         dialog.className = 'review-dialog';
+        dialog.classList.toggle('payment-review-dialog', Boolean(form.querySelector('[data-payment-summary]')));
         const title = document.createElement('h2');
         const description = document.createElement('p');
         const summary = document.createElement('dl');

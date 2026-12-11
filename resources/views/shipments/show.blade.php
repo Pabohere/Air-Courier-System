@@ -27,6 +27,7 @@
 <section class="notice success booking-complete" role="status"><h2>{{ __('Parcel successfully registered!') }}</h2><p>{{ __('Parcel Number') }}: <strong>{{ $shipment->tracking_number }}</strong></p><div class="actions"><a class="button" href="{{ route('shipments.receipt', $shipment) }}" target="_blank" rel="noopener">{{ __('Print receipt / label ↗') }}</a><a class="button secondary" href="{{ route('shipments.create') }}">＋ {{ __('Receive Another Parcel') }}</a><a class="button secondary" href="{{ route('dashboard') }}">{{ __('Return Home') }}</a></div></section>
 @endif
 @if(request('task') === 'payment')
+<a class="back-home" href="{{ route('shipments.index', ['task' => 'payment']) }}">← {{ __('Back to unpaid parcels') }}</a>
 <section class="card"><div class="card-head"><h2>{{ __('Receive Money') }}</h2></div><div class="card-body"><div class="recipient-check"><strong>{{ $shipment->sender['name'] }}</strong><span>{{ $shipment->recipient_name }} · {{ $shipment->recipient_phone }}</span></div><dl class="summary-list"><div><dt>{{ __('Shipment charge') }}</dt><dd>{{ $shipment->price }} {{ $shipment->currency }}</dd></div><div><dt>{{ __('Paid, less refunds') }}</dt><dd>{{ \App\Services\Money::decimal($shipment->paidCents()) }} {{ $shipment->currency }}</dd></div><div><dt>{{ __('Outstanding') }}</dt><dd><strong>{{ \App\Services\Money::decimal($shipment->balanceCents()) }} {{ $shipment->currency }}</strong></dd></div></dl>
 @if($shipment->balanceCents() === 0)<p class="notice success">{{ __('This parcel has no outstanding balance.') }}</p>@endif
 </div></section>
@@ -44,6 +45,7 @@
 <p class="help">{{ __('Manual shipment charge. Currency is fixed for this parcel; no automatic conversion.') }}</p></div></section>
 </details>
 @endif
+@unless(request('task') === 'payment')
 <div class="metrics">
 <div class="metric">
 <div class="metric-label">
@@ -81,6 +83,7 @@
 </div>
 </div>
 </div>
+@endunless
 @if($shipment->status==='Cancelled'&&$shipment->paidCents()>0)
 <div class="notice error">
 {{ __('Cancelled shipment has retained payments. An administrator should review whether a refund is required.') }}

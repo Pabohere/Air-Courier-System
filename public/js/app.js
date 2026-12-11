@@ -212,33 +212,61 @@ document.querySelectorAll('[data-parcel-photos]').forEach((input) => {
 });
 
 document.querySelectorAll('[data-payment-details]').forEach((section) => {
+    const form = section.closest('form');
     const method = section.querySelector('[data-payment-method]');
     const remark = section.querySelector('[data-method-remark]');
     const cash = section.querySelector('[data-cash-received]');
-    const amount = section.closest('form').querySelector('[name="amount"]');
+    const cashInput = cash.querySelector('input');
+    const legacyChange = cash.querySelector('[data-change-returned]');
+    const amount = form.querySelector('[name="amount"]');
+    const summary = form.querySelector('[data-payment-summary]');
+    const receivedOutput = summary?.querySelector('[data-money-received]');
+    const changeOutput = summary?.querySelector('[data-payment-change]');
+    const receivedCheck = form.querySelector('[name="payment_received"]');
     const cents = (value) => {
-        if (!/^\d+(\.\d{1,2})?$/.test(value)) return null;
+        if (!/^\d{1,9}(\.\d{1,2})?$/.test(value)) return null;
         const [whole, fraction = ''] = value.split('.');
         return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
     };
+    const display = (value, group) => {
+        const whole = value / 100n;
+        return (group ? whole.toLocaleString('en-US') : String(whole)) + '.' + String(value % 100n).padStart(2, '0');
+    };
     const update = () => {
         const name = method.selectedOptions[0]?.dataset.method;
+        const isCash = name === 'Cash';
         const needsRemark = ['Bank transfer', 'Pay'].includes(name);
         const providerLabel = remark.querySelector('[data-provider-label]');
         providerLabel.textContent = name === 'Pay' ? providerLabel.dataset.payLabel : providerLabel.dataset.bankLabel;
         remark.hidden = !needsRemark;
         remark.querySelector('input').disabled = !needsRemark;
         remark.querySelector('input').required = needsRemark;
-        cash.hidden = name !== 'Cash';
-        cash.querySelector('input').disabled = name !== 'Cash';
-        const applied = cents(amount ? amount.value : section.dataset.paymentAmount);
-        const tendered = cents(cash.querySelector('input').value) ?? applied;
-        const change = applied !== null && tendered !== null && tendered >= applied ? tendered - applied : 0n;
-        cash.querySelector('output').textContent = `${change / 100n}.${String(change % 100n).padStart(2, '0')}`;
+        cash.hidden = !isCash;
+        cashInput.disabled = !isCash;
+        const applied = amount ? (amount.validity.valid ? cents(amount.value) : null) : cents(section.dataset.paymentAmount);
+        const tendered = isCash && cashInput.value !== '' ? cents(cashInput.value) : applied;
+        const shortfall = applied !== null && tendered !== null && tendered < applied;
+        const change = applied !== null && tendered !== null && !shortfall ? tendered - applied : null;
+
+        if (summary) {
+            const currency = summary.dataset.currency;
+            receivedOutput.value = tendered === null ? '—' : display(tendered, true) + ' ' + currency;
+            changeOutput.value = change === null ? '—' : display(change, true) + ' ' + currency;
+            cashInput.setCustomValidity(shortfall ? form.dataset.cashShortfall : '');
+        } else if (legacyChange) {
+            legacyChange.value = display(change ?? 0n, false);
+        }
     };
     method.addEventListener('change', update);
-    cash.addEventListener('input', update);
+    cashInput.addEventListener('input', update);
     amount?.addEventListener('input', update);
+    if (receivedCheck) {
+        const resetConfirmation = (event) => {
+            if (event.target !== receivedCheck) receivedCheck.checked = false;
+        };
+        form.addEventListener('input', resetConfirmation);
+        form.addEventListener('change', resetConfirmation);
+    }
     update();
 });
 

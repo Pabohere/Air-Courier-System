@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Shipment;
 use App\Models\Payment;
+use App\Models\Shipment;
 use App\Services\BranchAccess;
 use App\Services\CourierService;
 use App\Services\PaymentDetails;
@@ -20,6 +20,13 @@ class PaymentController extends Controller
 
     public function store(Request $request, Shipment $shipment, CourierService $service): RedirectResponse
     {
+        if ($request->input('_payment_form') === 'record') {
+            $request->validate(
+                ['payment_received' => 'accepted'],
+                ['payment_received.accepted' => __('Confirm that the money has been received before saving.')],
+            );
+        }
+
         $payment = $service->recordPayment($shipment, $this->validated($request), $request->user());
 
         return back()->with('success', __('Payment recorded.'))->with('payment_receipt_id', $payment->id);
@@ -30,6 +37,7 @@ class PaymentController extends Controller
         abort_unless(BranchAccess::canRead($request->user(), $shipment), 403);
         abort_unless($payment->shipment_id === $shipment->id && $payment->type === 'payment', 404);
         $payment->load(['method', 'staff']);
+
         return view('shipments.payment-receipt', compact('shipment', 'payment'));
     }
 

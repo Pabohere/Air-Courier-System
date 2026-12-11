@@ -39,7 +39,7 @@
 @if(request('task') === 'payment')
 <div class="payment-parcel-list">
 @forelse($shipments as $shipment)
-<article class="payment-parcel"><div><strong>{{ $shipment->sender['name'] ?? '' }}</strong><p>{{ $shipment->tracking_number }}</p><p>{{ __('Recipient') }}: {{ $shipment->recipient_name }}</p><p><x-parcel-stage :shipment="$shipment" /></p></div><div><strong>{{ __('Outstanding') }}: {{ \App\Services\Money::decimal($shipment->balanceCents()) }} {{ $shipment->currency }}</strong><p>{{ __('Charge') }}: {{ $shipment->price }} {{ $shipment->currency }}</p><a class="button" href="{{ route('shipments.show', ['shipment' => $shipment, 'task' => 'payment']) }}">{{ $shipment->balanceCents() > 0 && $shipment->status !== 'Cancelled' ? __('Receive Money') : __('View') }}</a></div></article>
+<article class="payment-parcel"><div><strong>{{ $shipment->sender['name'] ?? '' }}</strong><p>{{ $shipment->tracking_number }}</p><p>{{ __('Recipient') }}: {{ $shipment->recipient_name }}</p><p><x-parcel-stage :shipment="$shipment" /></p></div><div><div class="payment-list-balance"><span>{{ __('Outstanding balance') }}</span><strong>{{ \App\Services\Money::display($shipment->balanceCents()) }} {{ $shipment->currency }}</strong></div><p>{{ __('Charge') }}: {{ $shipment->price }} {{ $shipment->currency }}</p><a class="button" href="{{ route('shipments.show', ['shipment' => $shipment, 'task' => 'payment']) }}">{{ $shipment->balanceCents() > 0 && $shipment->status !== 'Cancelled' ? __('Receive Money') : __('View') }}</a></div></article>
 @empty<p class="empty">{{ request('balance') === 'all' ? __('No matching records.') : __('No matching parcels with a balance. Try searching or show all parcels.') }}</p>@endforelse
 </div>
 @else
